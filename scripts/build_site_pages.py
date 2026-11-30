@@ -10,7 +10,7 @@
 
 Run from the repo root (generate_glossary.py calls it automatically).
 """
-import html, importlib.util, json, pathlib, re, urllib.parse
+import datetime, html, importlib.util, json, pathlib, re, subprocess, urllib.parse
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 spec = importlib.util.spec_from_file_location("gg", REPO / "scripts" / "generate_glossary.py")
@@ -39,6 +39,7 @@ GROUPS = [  # homepage grouping of glossary categories
 EXTRA_CSS = """
 .hero{padding:6px 0 4px}
 .hero h1{font-size:32px}
+.byline{font-size:12px;color:var(--faint);margin:-14px 0 22px}
 .strip{font-size:12px;color:var(--dim);border:1px solid var(--line);border-radius:6px;padding:8px 12px;margin:0 0 26px;background:var(--panel)}
 .strip b{color:var(--text)}
 .grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
@@ -50,6 +51,38 @@ EXTRA_CSS = """
 ul.plain{padding-left:18px}
 ul.plain li{margin:6px 0}
 """
+
+def site_updated():
+    """Last time the homepage content changed: git commit date of its source files, else their file mtime."""
+    files = ["scripts/tools.json", "scripts/research.json", "scripts/glossary_db.json", "scripts/build_site_pages.py"]
+    try:
+        out = subprocess.run(["git", "log", "-1", "--format=%cI", "--", *files], cwd=REPO,
+                             capture_output=True, text=True, timeout=10).stdout.strip()
+        if out:
+            # uncommitted edits to the data files are newer than the last commit
+            dirty = subprocess.run(["git", "status", "--porcelain", "--", *files], cwd=REPO,
+                                   capture_output=True, text=True, timeout=10).stdout.strip()
+            if not dirty:
+                return datetime.datetime.fromisoformat(out)
+    except Exception:
+        pass
+    ts = max((REPO / f).stat().st_mtime for f in files)
+    return datetime.datetime.fromtimestamp(ts).astimezone()
+
+HOME_FAQ = [
+    ("Do the calculators send my data to a server?",
+     "No. All calculations run in your browser with JavaScript. Prices, equity curves, option chains and other inputs you enter are not uploaded or stored by this site."),
+    ("How are the formulas checked?",
+     "Every calculator is verified against an independent implementation (SciPy, statsmodels, NumPy or pandas) or a closed-form result before release, and every published Python file is re-run with its assertions on each rebuild of the site."),
+    ("Is QuantCore Labs free? Do I need an account?",
+     "Yes, it is free. There are no accounts, no ads and no paywall."),
+    ("Where does the market data come from?",
+     "The only data feed is the U.S. Treasury daily par yield curve, which is public-domain government data refreshed each business day and used for the one-click risk-free rate. Real-time market quotes are not offered."),
+    ("Is this investment advice?",
+     "No. The site is for education and quantitative research. Model outputs depend on the inputs and assumptions you choose, and past performance does not indicate future results."),
+    ("Can AI assistants read this site?",
+     "Yes. /llms.txt indexes the site, /llms-full.txt has the full content in one file, every page has a Markdown version, and each implementation is available as a raw Python file."),
+]
 
 def site_page(title, desc, path, crumbs, tag, body, ld):
     return page(title, desc, path, crumbs, tag, body, ld).replace("</style>", EXTRA_CSS + "</style>", 1)
@@ -70,6 +103,8 @@ def site_ask_links():
     return " · ".join(f'<a href="{base}{q}" target="_blank" rel="noopener nofollow">{label}</a>' for label, base in gg.ASK_AI_TARGETS)
 
 def home():
+    updated = site_updated()
+    faq_html = "\n".join(f"<h3>{esc(q)}</h3>\n<p>{esc(a)}</p>" for q, a in HOME_FAQ)
     groups = []
     for label, cats in GROUPS:
         items = [t for t in TERMS if t["category"] in cats]
@@ -82,8 +117,9 @@ def home():
         groups.append("<h3>More</h3><p>" + " · ".join(f'<a href="{path_of(t)}">{esc(t["short"])}</a>' for t in rest) + "</p>")
     snips = " · ".join(f'<a href="{path_of(t)}">{esc(t["short"])}</a>' for t in SNIPS)
     body = f"""<section class="hero">
-<h1>QuantCore Labs</h1>
+<h1>QuantCore Labs: quant calculators and tested Python code</h1>
 <p class="lede">Quantitative research tools for people who trade on evidence, not noise. Free calculators, a quant glossary and tested Python code. The calculators run entirely in your browser, and every formula is checked against reference implementations before it is published.</p>
+<p class="byline">By QuantCore Labs · Last updated <time datetime="{updated.isoformat(timespec='seconds')}">{updated:%B} {updated.day}, {updated.year}</time></p>
 </section>
 <p class="strip" id="ust">U.S. Treasury par yields: loading…</p>
 
@@ -130,6 +166,11 @@ def home():
 <p>More in <a href="/about/">About &amp; methodology</a>.</p>
 </section>
 
+<section aria-labelledby="faq-h">
+<h2 id="faq-h">FAQ</h2>
+{faq_html}
+</section>
+
 <section aria-labelledby="ai-h" class="md">
 <h2 id="ai-h" style="margin-top:0">For AI agents and developers</h2>
 <p>- Index: <a href="/llms.txt">/llms.txt</a> · full content in one file: <a href="/llms-full.txt">/llms-full.txt</a></p>
@@ -151,15 +192,19 @@ def home():
         ORG,
         {"@type": "WebSite", "@id": f"{BASE}/#website", "url": f"{BASE}/", "name": "QuantCore Labs",
          "description": "Free client-side quantitative finance calculators, a quant glossary and tested Python code.",
-         "publisher": {"@id": f"{BASE}/#org"}, "inLanguage": "en"},
+         "publisher": {"@id": f"{BASE}/#org"}, "inLanguage": "en", "dateModified": updated.isoformat(timespec="seconds")},
         {"@type": "ItemList", "@id": f"{BASE}/#tools", "name": "QuantCore Labs calculators",
          "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": t["name"], "url": BASE + t["url"]} for i, t in enumerate(TOOLS)]},
         {"@type": "CollectionPage", "@id": f"{BASE}/#home", "url": f"{BASE}/", "name": "QuantCore Labs",
-         "isPartOf": {"@id": f"{BASE}/#website"}, "about": [{"@id": f"{BASE}/glossary/#set"}, {"@id": f"{BASE}/code/#hub"}]},
+         "isPartOf": {"@id": f"{BASE}/#website"}, "about": [{"@id": f"{BASE}/glossary/#set"}, {"@id": f"{BASE}/code/#hub"}],
+         "author": {"@id": f"{BASE}/#org"}, "dateModified": updated.isoformat(timespec="seconds")},
+        {"@type": "FAQPage", "@id": f"{BASE}/#faq", "url": f"{BASE}/",
+         "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in HOME_FAQ]},
     ]}
-    out = site_page("QuantCore Labs: Free Quant Calculators, Glossary and Tested Python Code",
-                    "Free client-side quant tools: option Greeks, implied volatility surface, Sharpe/Sortino/drawdown analytics, efficient frontier, Monte Carlo. Plus a quant glossary and tested Python code.",
+    out = site_page("Free Quant Calculators & Python Code | QuantCore Labs",
+                    "Free in-browser quant calculators: option Greeks, IV surface, Sharpe and drawdown, efficient frontier, Monte Carlo. Plus a glossary and tested Python.",
                     "/", [("quantcore-labs", None)], "FREE · CLIENT-SIDE · TESTED", body, ld)
+    out = out.replace("</head>", f'<meta property="article:modified_time" content="{updated.isoformat(timespec="seconds")}">\n</head>', 1)
     return out.replace('<meta property="og:type" content="article">', '<meta property="og:type" content="website">')
 
 def about():

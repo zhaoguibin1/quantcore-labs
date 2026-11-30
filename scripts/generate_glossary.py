@@ -173,8 +173,11 @@ def ask_ai_block(name, page_url, md_url, kind="concept"):
             'already typed in. You need your own account there; nothing you entered on this page is sent.</p>\n'
             '</section>\n<!-- ASKAI:END -->\n')
 
-def page(title, desc, path, crumbs, tag, body, ld, md_url=None, ask_name=None):
+SITE_OG_IMAGE = f"{BASE}/og-image.png"  # 1200x630 default share image for generated pages
+
+def page(title, desc, path, crumbs, tag, body, ld, md_url=None, ask_name=None, og_image=None):
     url = f"{BASE}{path}"
+    og_image = og_image or SITE_OG_IMAGE
     if md_url and ask_name:
         body = body.rstrip("\n") + "\n" + ask_ai_block(ask_name, url, md_url).rstrip("\n")
     crumb_html = " / ".join(
@@ -195,6 +198,11 @@ def page(title, desc, path, crumbs, tag, body, ld, md_url=None, ask_name=None):
 <meta property="og:title" content="{html.escape(title)}">
 <meta property="og:description" content="{html.escape(desc)}">
 <meta property="og:url" content="{url}">
+<meta property="og:image" content="{og_image}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="author" content="QuantCore Labs">
 <script type="application/ld+json">
 {json.dumps(ld, indent=2, ensure_ascii=False).replace("</", "<\\/")}
 </script>

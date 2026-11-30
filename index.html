@@ -3,16 +3,21 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>QuantCore Labs: Free Quant Calculators, Glossary and Tested Python Code</title>
-<meta name="description" content="Free client-side quant tools: option Greeks, implied volatility surface, Sharpe/Sortino/drawdown analytics, efficient frontier, Monte Carlo. Plus a quant glossary and tested Python code.">
+<title>Free Quant Calculators &amp; Python Code | QuantCore Labs</title>
+<meta name="description" content="Free in-browser quant calculators: option Greeks, IV surface, Sharpe and drawdown, efficient frontier, Monte Carlo. Plus a glossary and tested Python.">
 <link rel="canonical" href="https://quantcore-labs.com/">
 <meta name="robots" content="index,follow,max-snippet:-1">
 <meta name="theme-color" content="#020617">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="QuantCore Labs">
-<meta property="og:title" content="QuantCore Labs: Free Quant Calculators, Glossary and Tested Python Code">
-<meta property="og:description" content="Free client-side quant tools: option Greeks, implied volatility surface, Sharpe/Sortino/drawdown analytics, efficient frontier, Monte Carlo. Plus a quant glossary and tested Python code.">
+<meta property="og:title" content="Free Quant Calculators &amp; Python Code | QuantCore Labs">
+<meta property="og:description" content="Free in-browser quant calculators: option Greeks, IV surface, Sharpe and drawdown, efficient frontier, Monte Carlo. Plus a glossary and tested Python.">
 <meta property="og:url" content="https://quantcore-labs.com/">
+<meta property="og:image" content="https://quantcore-labs.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="author" content="QuantCore Labs">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -32,7 +37,8 @@
       "publisher": {
         "@id": "https://quantcore-labs.com/#org"
       },
-      "inLanguage": "en"
+      "inLanguage": "en",
+      "dateModified": "2026-11-29T21:21:27-05:00"
     },
     {
       "@type": "ItemList",
@@ -110,6 +116,65 @@
         {
           "@id": "https://quantcore-labs.com/code/#hub"
         }
+      ],
+      "author": {
+        "@id": "https://quantcore-labs.com/#org"
+      },
+      "dateModified": "2026-11-29T21:21:27-05:00"
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://quantcore-labs.com/#faq",
+      "url": "https://quantcore-labs.com/",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Do the calculators send my data to a server?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. All calculations run in your browser with JavaScript. Prices, equity curves, option chains and other inputs you enter are not uploaded or stored by this site."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How are the formulas checked?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Every calculator is verified against an independent implementation (SciPy, statsmodels, NumPy or pandas) or a closed-form result before release, and every published Python file is re-run with its assertions on each rebuild of the site."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is QuantCore Labs free? Do I need an account?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes, it is free. There are no accounts, no ads and no paywall."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Where does the market data come from?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The only data feed is the U.S. Treasury daily par yield curve, which is public-domain government data refreshed each business day and used for the one-click risk-free rate. Real-time market quotes are not offered."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is this investment advice?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. The site is for education and quantitative research. Model outputs depend on the inputs and assumptions you choose, and past performance does not indicate future results."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can AI assistants read this site?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. /llms.txt indexes the site, /llms-full.txt has the full content in one file, every page has a Markdown version, and each implementation is available as a raw Python file."
+          }
+        }
       ]
     }
   ]
@@ -150,6 +215,7 @@ footer{border-top:1px solid var(--line);padding:22px 16px;text-align:center;font
 
 .hero{padding:6px 0 4px}
 .hero h1{font-size:32px}
+.byline{font-size:12px;color:var(--faint);margin:-14px 0 22px}
 .strip{font-size:12px;color:var(--dim);border:1px solid var(--line);border-radius:6px;padding:8px 12px;margin:0 0 26px;background:var(--panel)}
 .strip b{color:var(--text)}
 .grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
@@ -161,14 +227,16 @@ footer{border-top:1px solid var(--line);padding:22px 16px;text-align:center;font
 ul.plain{padding-left:18px}
 ul.plain li{margin:6px 0}
 </style>
+<meta property="article:modified_time" content="2026-11-29T21:21:27-05:00">
 <!-- ICONS --><link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><!-- /ICONS -->
 </head>
 <body>
 <header><div class="bar"><nav aria-label="Breadcrumb"><span style="color:var(--text)">quantcore-labs</span></nav><div class="tag">FREE · CLIENT-SIDE · TESTED</div></div></header>
 <main>
 <section class="hero">
-<h1>QuantCore Labs</h1>
+<h1>QuantCore Labs: quant calculators and tested Python code</h1>
 <p class="lede">Quantitative research tools for people who trade on evidence, not noise. Free calculators, a quant glossary and tested Python code. The calculators run entirely in your browser, and every formula is checked against reference implementations before it is published.</p>
+<p class="byline">By QuantCore Labs · Last updated <time datetime="2026-11-29T21:21:27-05:00">November 29, 2026</time></p>
 </section>
 <p class="strip" id="ust">U.S. Treasury par yields: loading…</p>
 
@@ -276,6 +344,22 @@ ul.plain li{margin:6px 0}
 <li><strong>Public data only.</strong> The only data feed is the U.S. Treasury par yield curve, which is public and refreshed each business day. Research notes publish summary statistics only; licensed market data is not redistributed.</li>
 </ul>
 <p>More in <a href="/about/">About &amp; methodology</a>.</p>
+</section>
+
+<section aria-labelledby="faq-h">
+<h2 id="faq-h">FAQ</h2>
+<h3>Do the calculators send my data to a server?</h3>
+<p>No. All calculations run in your browser with JavaScript. Prices, equity curves, option chains and other inputs you enter are not uploaded or stored by this site.</p>
+<h3>How are the formulas checked?</h3>
+<p>Every calculator is verified against an independent implementation (SciPy, statsmodels, NumPy or pandas) or a closed-form result before release, and every published Python file is re-run with its assertions on each rebuild of the site.</p>
+<h3>Is QuantCore Labs free? Do I need an account?</h3>
+<p>Yes, it is free. There are no accounts, no ads and no paywall.</p>
+<h3>Where does the market data come from?</h3>
+<p>The only data feed is the U.S. Treasury daily par yield curve, which is public-domain government data refreshed each business day and used for the one-click risk-free rate. Real-time market quotes are not offered.</p>
+<h3>Is this investment advice?</h3>
+<p>No. The site is for education and quantitative research. Model outputs depend on the inputs and assumptions you choose, and past performance does not indicate future results.</p>
+<h3>Can AI assistants read this site?</h3>
+<p>Yes. /llms.txt indexes the site, /llms-full.txt has the full content in one file, every page has a Markdown version, and each implementation is available as a raw Python file.</p>
 </section>
 
 <section aria-labelledby="ai-h" class="md">
