@@ -63,7 +63,7 @@
       "license": "https://opensource.org/license/mit",
       "url": "https://quantcore-labs.com/code/pairs-zscore-signal/",
       "contentUrl": "https://quantcore-labs.com/code/pairs-zscore-signal/pairs-zscore-signal.py",
-      "text": "import pandas as pd\n\ndef pair_zscore(y: pd.Series, x: pd.Series, window: int = 60) -> pd.DataFrame:\n    \"\"\"Rolling slope of y on x, the residual spread, and its rolling z-score.\n\n    Sample covariance and variance (ddof=1), so the ratio matches OLS with an\n    intercept-free slope. Illustrative only; not a trading signal.\n    \"\"\"\n    if window < 2:\n        raise ValueError(\"window must be at least 2\")\n    y, x = y.align(x, join=\"inner\")\n    beta = y.rolling(window).cov(x) / x.rolling(window).var()\n    spread = y - beta * x\n    sd = spread.rolling(window).std()\n    z = (spread - spread.rolling(window).mean()) / sd.where(sd > 0)\n    return pd.DataFrame({\"beta\": beta, \"spread\": spread, \"zscore\": z})\n",
+      "text": "import pandas as pd\n\ndef pair_zscore(y: pd.Series, x: pd.Series, window: int = 60) -> pd.DataFrame:\n    \"\"\"Rolling slope of y on x, the residual spread, and its rolling z-score.\n\n    Sample covariance and variance (ddof=1), so the ratio equals the OLS slope of y on x in the window with an intercept. The spread y − beta·x still contains the intercept; the rolling z-score removes its level. Illustrative only; not a trading signal.\n    \"\"\"\n    if window < 2:\n        raise ValueError(\"window must be at least 2\")\n    y, x = y.align(x, join=\"inner\")\n    beta = y.rolling(window).cov(x) / x.rolling(window).var()\n    spread = y - beta * x\n    sd = spread.rolling(window).std()\n    z = (spread - spread.rolling(window).mean()) / sd.where(sd > 0)\n    return pd.DataFrame({\"beta\": beta, \"spread\": spread, \"zscore\": z})\n",
       "isPartOf": {
         "@id": "https://quantcore-labs.com/code/#hub"
       },
@@ -194,8 +194,7 @@ std = 0 → z is missing, not infinite.</pre></section>
 def pair_zscore(y: pd.Series, x: pd.Series, window: int = 60) -&gt; pd.DataFrame:
     &quot;&quot;&quot;Rolling slope of y on x, the residual spread, and its rolling z-score.
 
-    Sample covariance and variance (ddof=1), so the ratio matches OLS with an
-    intercept-free slope. Illustrative only; not a trading signal.
+    Sample covariance and variance (ddof=1), so the ratio equals the OLS slope of y on x in the window with an intercept. The spread y − beta·x still contains the intercept; the rolling z-score removes its level. Illustrative only; not a trading signal.
     &quot;&quot;&quot;
     if window &lt; 2:
         raise ValueError(&quot;window must be at least 2&quot;)

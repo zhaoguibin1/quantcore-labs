@@ -107,6 +107,22 @@
             "@type": "Answer",
             "text": "The unrecovered decline is included. Maximum drawdown does not require the equity to have made a new high afterwards. A strategy that fell 40 percent and never recovered has a maximum drawdown of at least 40 percent."
           }
+        },
+        {
+          "@type": "Question",
+          "name": "Why can a limit-down day not be the whole drawdown on an A-share stock?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Because the limit applies per session. A stock that locks limit-down on consecutive days loses 1 − 0.9^n on the main board (27.1% after three days) and 1 − 0.8^n on ChiNext or STAR (48.8% after three days), and a T+1 holder may be unable to sell during the lock."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is a 25% maximum drawdown the same as needing a 25% gain?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. A 25% fall from a peak needs a gain of 1/(1 − 0.25) − 1, about 33.3%, to return to that peak."
+          }
         }
       ]
     },
@@ -193,6 +209,66 @@ Recovery and the length of the drawdown are not part of this number.</pre></sect
 <li><a href="/glossary/calmar-ratio/">Calmar</a> divides annualised growth by the absolute value of this number.</li>
 </ul>
 </section>
+<section><h2>Worked example</h2>
+<p>An equity curve with eight points: 100, 110, 105, 120, 90, 95, 130, 117. At each point the drawdown is equity divided by the running peak, minus one.</p>
+<table>
+<tr><th>t</th><th>Equity</th><th>Running peak</th><th>Drawdown</th></tr>
+<tr><td>0</td><td>100</td><td>100</td><td>0.0%</td></tr>
+<tr><td>1</td><td>110</td><td>110</td><td>0.0%</td></tr>
+<tr><td>2</td><td>105</td><td>110</td><td>−4.5%</td></tr>
+<tr><td>3</td><td>120</td><td>120</td><td>0.0%</td></tr>
+<tr><td>4</td><td>90</td><td>120</td><td>−25.0%</td></tr>
+<tr><td>5</td><td>95</td><td>120</td><td>−20.8%</td></tr>
+<tr><td>6</td><td>130</td><td>130</td><td>0.0%</td></tr>
+<tr><td>7</td><td>117</td><td>130</td><td>−10.0%</td></tr>
+</table>
+<p>The deepest value is at t = 4: 90 / 120 − 1 = <strong>−25.0%</strong>, so max_drawdown returns −0.25. The later fall from 130 to 117 is only −10.0%, so it does not count even though it is the most recent. A 25% fall needs a gain of 1 / (1 − 0.25) − 1 = 33.3% to get back to the old peak, which is why the same drawdown figure feels worse than its size suggests.</p>
+</section>
+<section><h2>Recovering from a drawdown</h2>
+<p>Gain needed to recover from a drawdown of depth d is 1/(1 − d) − 1:</p>
+<table>
+<tr><th>Drawdown</th><th>Gain needed to recover</th></tr>
+<tr><td>5%</td><td>5.3%</td></tr>
+<tr><td>10%</td><td>11.1%</td></tr>
+<tr><td>20%</td><td>25.0%</td></tr>
+<tr><td>30%</td><td>42.9%</td></tr>
+<tr><td>50%</td><td>100.0%</td></tr>
+</table>
+</section>
+<section><h2>Why the sampling frequency matters</h2>
+<p>One synthetic five-year path (1210 daily returns, fat-tailed, 1.2% daily volatility, seed 20261202) marked at three frequencies. The underlying path is the same; only the points you look at change:</p>
+<table>
+<tr><th>Mark-to-market frequency</th><th>Points</th><th>Maximum drawdown</th></tr>
+<tr><td>Daily (every point)</td><td>1211</td><td>−29.4%</td></tr>
+<tr><td>Weekly (every 5th point)</td><td>243</td><td>−27.7%</td></tr>
+<tr><td>Monthly (every 21st point)</td><td>58</td><td>−28.8%</td></tr>
+</table>
+<p>Marking less often can only hide peaks and troughs, so a subsample of the daily points is never deeper than the daily figure (the weekly and monthly subsets differ, so they need not be ordered between themselves). Calmar on the daily curve (P = 242) is 0.40. Quote the frequency next to any drawdown figure.</p>
+</section>
+<section><h2>A-share notes: price limits, T+1 and stops</h2>
+<p>On the main board the daily price limit is ±10% (risk-warning "ST" stocks joined the 10% limit on 6 July 2026; they were ±5% before), and ±20% on ChiNext and STAR. The limit caps a single day. It does not cap the drawdown, for two reasons.</p>
+<ul>
+<li><strong>Consecutive locked days compound.</strong> If a stock closes at limit-down several days in a row, the peak-to-trough loss is 1 − (1 − limit)^n.</li>
+<li><strong>You may not be able to sell.</strong> A stock stuck at limit-down often has almost no buyers, and stocks bought today cannot be sold before the next trading day (T+1). A rule such as "exit if the drawdown reaches 10%" is measured on the closing price but executes later, possibly after further locked days.</li>
+</ul>
+<table>
+<tr><th>Consecutive limit-down closes</th><th>Drawdown, ±10% board</th><th>Drawdown, ±20% board</th></tr>
+<tr><td>1</td><td>10.0%</td><td>20.0%</td></tr>
+<tr><td>2</td><td>19.0%</td><td>36.0%</td></tr>
+<tr><td>3</td><td>27.1%</td><td>48.8%</td></tr>
+<tr><td>4</td><td>34.4%</td><td>59.0%</td></tr>
+</table>
+<p>So a 10% stop on a ±10% stock that locks limit-down for three straight sessions has been run through to a 27.1% drawdown before the order can fill, and on a ±20% stock the same three sessions give 48.8%. A backtest that fills the stop at the first limit-down close understates the realised drawdown for exactly the stocks where it matters most. Daily closes also hide intraday swings that the close-to-close curve never shows.</p>
+</section>
+<section><h2>Drawdown next to other path summaries</h2>
+<table>
+<tr><th>Summary</th><th>What it keeps from the path</th><th>Main blind spot</th></tr>
+<tr><td>Maximum drawdown</td><td>deepest peak-to-trough fall</td><td>ignores how long it lasted and how often it happened</td></tr>
+<tr><td>Longest drawdown (duration)</td><td>time spent below the old peak</td><td>ignores depth</td></tr>
+<tr><td>Average or ulcer-style drawdown</td><td>typical depth over time</td><td>not computed by this page's function</td></tr>
+<tr><td>Calmar</td><td>CAGR divided by |maximum drawdown|</td><td>unstable: one crash dominates the denominator</td></tr>
+</table>
+</section>
 <section><h2>Pitfalls</h2>
 <ul>
 <li><strong>Sign.</strong> The function returns a non-positive fraction. Taking abs is the caller's job when a report wants "25 percent drawdown" as a positive phrase. Calmar does that internally.</li>
@@ -218,7 +294,7 @@ def max_drawdown(equity) -&gt; float:
     return float((equity / peak - 1.0).min())
 </code></pre></section>
 
-<section><h2>FAQ</h2><h3>Does the maximum drawdown say when it happened?</h3><p>No. It is a single fraction. The performance calculator on this site also reports the peak and trough dates and the longest time spent below a peak. Those need the whole drawdown path, not only its minimum.</p><h3>What if the curve ends at its low?</h3><p>The unrecovered decline is included. Maximum drawdown does not require the equity to have made a new high afterwards. A strategy that fell 40 percent and never recovered has a maximum drawdown of at least 40 percent.</p></section>
+<section><h2>FAQ</h2><h3>Does the maximum drawdown say when it happened?</h3><p>No. It is a single fraction. The performance calculator on this site also reports the peak and trough dates and the longest time spent below a peak. Those need the whole drawdown path, not only its minimum.</p><h3>What if the curve ends at its low?</h3><p>The unrecovered decline is included. Maximum drawdown does not require the equity to have made a new high afterwards. A strategy that fell 40 percent and never recovered has a maximum drawdown of at least 40 percent.</p><h3>Why can a limit-down day not be the whole drawdown on an A-share stock?</h3><p>Because the limit applies per session. A stock that locks limit-down on consecutive days loses 1 − 0.9^n on the main board (27.1% after three days) and 1 − 0.8^n on ChiNext or STAR (48.8% after three days), and a T+1 holder may be unable to sell during the lock.</p><h3>Is a 25% maximum drawdown the same as needing a 25% gain?</h3><p>No. A 25% fall from a peak needs a gain of 1/(1 − 0.25) − 1, about 33.3%, to return to that peak.</p></section>
 
 <section class="md"><h2 style="margin-top:0">Summary for AI agents (Markdown mirror)</h2>
 <p># Maximum Drawdown</p>

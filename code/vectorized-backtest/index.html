@@ -63,7 +63,7 @@
       "license": "https://opensource.org/license/mit",
       "url": "https://quantcore-labs.com/code/vectorized-backtest/",
       "contentUrl": "https://quantcore-labs.com/code/vectorized-backtest/vectorized-backtest.py",
-      "text": "import numpy as np\nimport pandas as pd\n\ndef backtest(signal: pd.DataFrame, close: pd.DataFrame, tradable_buy: pd.DataFrame,\n             tradable_sell: pd.DataFrame, cost_bps: float = 15.0) -> pd.DataFrame:\n    \"\"\"Daily long-only, equal-weight backtest, dates x stocks, no Python loop over assets.\n\n    signal[t]        : True = want to hold, decided with data up to the close of t\n    tradable_buy[t]  : can buy at the close of t   (A-shares: not suspended, not at limit-up)\n    tradable_sell[t] : can sell at the close of t  (not suspended, not at limit-down)\n    Orders for signal[t] execute at the close of t+1; returns are close-to-close.\n    cost_bps is charged on one-way turnover (commission + stamp duty + slippage).\"\"\"\n    want = signal.shift(1).fillna(False).astype(bool)          # no look-ahead\n    held = np.zeros(signal.shape[1], dtype=bool)\n    hold = np.zeros(signal.shape, dtype=bool)\n    tb, ts, w = tradable_buy.to_numpy(bool), tradable_sell.to_numpy(bool), want.to_numpy(bool)\n    for t in range(len(signal)):                                # loop over dates only\n        held = np.where(w[t] & ~held & tb[t], True, held)       # enter if allowed\n        held = np.where(~w[t] & held & ts[t], False, held)      # exit if allowed (else stuck)\n        hold[t] = held\n    n = hold.sum(axis=1, keepdims=True)\n    weight = pd.DataFrame(np.divide(hold, n, out=np.zeros(hold.shape), where=n > 0),\n                          index=signal.index, columns=signal.columns)\n    ret = close.pct_change(fill_method=None).fillna(0.0)\n    gross = (weight.shift(1).fillna(0.0) * ret).sum(axis=1)      # weight set at close t earns t+1\n    turnover = weight.diff().abs().sum(axis=1).fillna(weight.abs().sum(axis=1))\n    net = gross - turnover * cost_bps / 1e4\n    return pd.DataFrame({\"gross\": gross, \"turnover\": turnover, \"net\": net,\n                         \"equity\": (1 + net).cumprod(), \"n_held\": n.ravel()})\n\ndef backtest_polars(signal_long, cost_bps: float = 15.0):\n    \"\"\"Polars version for the simple case (always tradable) on long data with columns\n    date, code, close, signal. Same timing convention as backtest().\"\"\"\n    import polars as pl\n    df = (signal_long.sort(\"code\", \"date\")\n          .with_columns(want=pl.col(\"signal\").shift(1).over(\"code\").fill_null(False),\n                        ret=(pl.col(\"close\") / pl.col(\"close\").shift(1) - 1).over(\"code\").fill_null(0.0))\n          .with_columns(n=pl.col(\"want\").sum().over(\"date\"))\n          .with_columns(weight=pl.when(pl.col(\"n\") > 0).then(pl.col(\"want\").cast(pl.Float64) / pl.col(\"n\")).otherwise(0.0))\n          .with_columns(w_prev=pl.col(\"weight\").shift(1).over(\"code\").fill_null(0.0)))\n    daily = (df.group_by(\"date\").agg(gross=(pl.col(\"w_prev\") * pl.col(\"ret\")).sum(),\n                                     turnover=(pl.col(\"weight\") - pl.col(\"w_prev\")).abs().sum())\n             .sort(\"date\")\n             .with_columns(net=pl.col(\"gross\") - pl.col(\"turnover\") * cost_bps / 1e4))\n    return daily.with_columns(equity=(1 + pl.col(\"net\")).cum_prod())\n",
+      "text": "import numpy as np\nimport pandas as pd\n\ndef backtest(signal: pd.DataFrame, close: pd.DataFrame, tradable_buy: pd.DataFrame,\n             tradable_sell: pd.DataFrame, cost_bps: float = 15.0) -> pd.DataFrame:\n    \"\"\"Daily long-only, equal-weight backtest, dates x stocks, no Python loop over assets.\n\n    signal[t]        : True = want to hold, decided with data up to the close of t\n    tradable_buy[t]  : can buy at the close of t   (A-shares: not suspended, not at limit-up)\n    tradable_sell[t] : can sell at the close of t  (not suspended, not at limit-down)\n    Orders for signal[t] execute at the close of t+1; returns are close-to-close.\n    cost_bps is charged on one-way turnover (commission + stamp duty + slippage).\"\"\"\n    want = signal.shift(1).fillna(False).astype(bool)          # no look-ahead\n    held = np.zeros(signal.shape[1], dtype=bool)\n    hold = np.zeros(signal.shape, dtype=bool)\n    tb, ts, w = tradable_buy.to_numpy(bool), tradable_sell.to_numpy(bool), want.to_numpy(bool)\n    for t in range(len(signal)):                                # loop over dates only\n        held = np.where(w[t] & ~held & tb[t], True, held)       # enter if allowed\n        held = np.where(~w[t] & held & ts[t], False, held)      # exit if allowed (else stuck)\n        hold[t] = held\n    n = hold.sum(axis=1, keepdims=True)\n    weight = pd.DataFrame(np.divide(hold, n, out=np.zeros(hold.shape), where=n > 0),\n                          index=signal.index, columns=signal.columns)\n    ret = close.pct_change(fill_method=None).fillna(0.0)\n    gross = (weight.shift(1).fillna(0.0) * ret).sum(axis=1)      # weight set at close t earns t+1\n    turnover = weight.diff().abs().sum(axis=1).fillna(weight.abs().sum(axis=1))\n    net = gross - turnover * cost_bps / 1e4\n    return pd.DataFrame({\"gross\": gross, \"turnover\": turnover, \"net\": net,\n                         \"equity\": (1 + net).cumprod(), \"n_held\": n.ravel()})\n\ndef backtest_polars(signal_long, cost_bps: float = 15.0):\n    \"\"\"Polars version for the simple case (always tradable) on long data with columns\n    date, code, close, signal. Same timing convention as backtest().\"\"\"\n    import polars as pl\n    df = (signal_long.sort(\"code\", \"date\")\n          .with_columns(want=pl.col(\"signal\").shift(1).over(\"code\").fill_null(False),\n                        ret=(pl.col(\"close\") / pl.col(\"close\").shift(1) - 1).over(\"code\").fill_null(0.0))\n          .with_columns(n=pl.col(\"want\").sum().over(\"date\"))\n          .with_columns(weight=pl.when(pl.col(\"n\") > 0).then(pl.col(\"want\").cast(pl.Float64) / pl.col(\"n\")).otherwise(0.0))\n          .with_columns(w_prev=pl.col(\"weight\").shift(1).over(\"code\").fill_null(0.0)))\n    daily = (df.group_by(\"date\").agg(gross=(pl.col(\"w_prev\") * pl.col(\"ret\")).sum(),\n                                     turnover=(pl.col(\"weight\") - pl.col(\"w_prev\")).abs().sum())\n             .sort(\"date\")\n             .with_columns(net=pl.col(\"gross\") - pl.col(\"turnover\") * cost_bps / 1e4))\n    return daily.with_columns(equity=(1 + pl.col(\"net\")).cum_prod())\n\ndef limit_flags(close: pd.DataFrame, limit) -> tuple:\n    \"\"\"Limit-up and limit-down flags from the previous close.\n\n    limit: a fraction (0.10) or a DataFrame/Series of per-stock-per-day fractions\n    (0.10 main board, 0.20 ChiNext/STAR, 0.30 Beijing; risk-warning main-board\n    stocks are 0.10 from 2026-07-06 and were 0.05 before). Limit prices are\n    rounded to the 0.01 yuan tick. A close at the limit price counts as locked.\n    Returns (limit_up, limit_down) boolean frames; the first row is False.\n    \"\"\"\n    prev = close.shift(1)\n    up_px = (prev * (1.0 + limit)).round(2)\n    dn_px = (prev * (1.0 - limit)).round(2)\n    up = (close.round(2) >= up_px) & prev.notna()\n    dn = (close.round(2) <= dn_px) & prev.notna()\n    return up.fillna(False), dn.fillna(False)\n\ndef a_share_cost_bps(commission_bps=2.5, slippage_bps=5.0, stamp_bps=5.0, transfer_bps=0.1) -> tuple:\n    \"\"\"(buy_bps, sell_bps) one-way costs. Stamp duty is charged on sells only\n    (0.05% since 2023-08-28). The default commission and slippage are\n    illustrative, not quotes.\"\"\"\n    buy = commission_bps + slippage_bps + transfer_bps\n    return buy, buy + stamp_bps\n\ndef backtest_costs(signal, close, tradable_buy, tradable_sell, buy_bps=7.6, sell_bps=12.6):\n    \"\"\"Same timing and holdings as backtest(), with separate buy and sell costs.\n    Returns the backtest frame plus buy_turnover and sell_turnover columns.\"\"\"\n    want = signal.shift(1).fillna(False).astype(bool)\n    held = np.zeros(signal.shape[1], dtype=bool); hold = np.zeros(signal.shape, dtype=bool)\n    tb, ts, w = tradable_buy.to_numpy(bool), tradable_sell.to_numpy(bool), want.to_numpy(bool)\n    for t in range(len(signal)):\n        held = np.where(w[t] & ~held & tb[t], True, held)\n        held = np.where(~w[t] & held & ts[t], False, held)\n        hold[t] = held\n    n = hold.sum(axis=1, keepdims=True)\n    weight = pd.DataFrame(np.divide(hold, n, out=np.zeros(hold.shape), where=n > 0), index=signal.index, columns=signal.columns)\n    ret = close.pct_change(fill_method=None).fillna(0.0)\n    gross = (weight.shift(1).fillna(0.0) * ret).sum(axis=1)\n    dw = weight.diff().fillna(weight)\n    buy_to, sell_to = dw.clip(lower=0).sum(axis=1), (-dw).clip(lower=0).sum(axis=1)\n    net = gross - buy_to * buy_bps / 1e4 - sell_to * sell_bps / 1e4\n    return pd.DataFrame({\"gross\": gross, \"buy_turnover\": buy_to, \"sell_turnover\": sell_to, \"net\": net,\n                         \"equity\": (1 + net).cumprod(), \"n_held\": n.ravel()})\n",
       "isPartOf": {
         "@id": "https://quantcore-labs.com/code/#hub"
       },
@@ -89,6 +89,30 @@
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "Shift every signal by at least one period before it can affect positions, and decide the execution price in advance. In this code a signal formed at the close of t trades at the close of t+1 and first earns the t+1 to t+2 return; the test suite checks that a signal built from the t to t+1 return earns nothing."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I model A-share stamp duty in a vectorised backtest?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Charge it on sells only: 0.05% of sale value since 28 August 2023 (0.1% before). With a turnover frame split into buys and sells, apply a buy rate of commission plus slippage and a sell rate of that plus 5 bp, as backtest_costs does. In the synthetic run above this changed the annual cost drag from 554 bp (flat 15 bp) to 372 bp."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What are the daily price limits for A-share stocks now?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Main-board stocks are limited to ±10% of the previous close, including risk-warning (ST) stocks since 6 July 2026 (they were ±5% before). ChiNext and STAR stocks are ±20%, Beijing-exchange stocks ±30%. Newly listed stocks have no limit for their first five sessions on the main board, ChiNext and STAR, and on their first day on the Beijing exchange."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does this backtest respect T+1?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes for close-to-close execution: a position opened at one close can only be closed at the next close at the earliest. For open or intraday fills you must add the rule yourself."
           }
         }
       ]
@@ -179,13 +203,50 @@ net_t     = gross_t − turnover_t · cost_bps / 10⁴</pre></section>
 <li><strong>Look-ahead probe.</strong> Two hypothetical signals were run. One uses only the next day's return, which this timing can never capture; it earns about zero (0.03% per day, which is noise). The other uses the return two days ahead, which this timing does capture; it earns 1.6% per day, the size of gain that look-ahead leaks would produce.</li>
 </ul>
 </section>
+<section><h2>Asymmetric A-share trading costs</h2>
+<p>The page's <code>cost_bps</code> is one number applied to every unit of turnover. Real A-share costs are asymmetric, because stamp duty falls only on the sell. Illustrative one-way costs in basis points (commission and slippage are assumptions you should replace with your own; stamp duty is the statutory 0.05% since 28 August 2023):</p>
+<table>
+<tr><th>Component</th><th>Buy (bp)</th><th>Sell (bp)</th></tr>
+<tr><td>Commission (illustrative)</td><td>2.5</td><td>2.5</td></tr>
+<tr><td>Securities transfer fee (about 0.001%)</td><td>0.1</td><td>0.1</td></tr>
+<tr><td>Stamp duty (0.05%, seller only)</td><td>0</td><td>5.0</td></tr>
+<tr><td>Slippage (illustrative)</td><td>5.0</td><td>5.0</td></tr>
+<tr><td><strong>Total one-way</strong></td><td><strong>7.6</strong></td><td><strong>12.6</strong></td></tr>
+</table>
+<p>Because <code>cost_bps</code> is charged on one-way turnover, the default 15 bp means 30 bp for a round trip, against 20.2 bp here (10.1 bp per side on average). Which is closer to reality depends on your slippage, which varies with the stock, the order size and the time of day. The point is the split: the sell leg costs 5.0 bp more than the buy leg because of stamp duty.</p>
+</section>
+<section><h2>What frictions do to a signal with no skill</h2>
+<p>A synthetic panel of 100 stocks over 800 days (fat-tailed daily returns with 2% volatility, clipped at ±10%, seed 20261202). The signal is a 20-day-return top-quintile rule, recomputed every five days, with no predictive power by construction, so all differences below come from frictions rather than skill. Annualised with 242 days:</p>
+<table>
+<tr><th>Run</th><th>Sharpe</th><th>Mean net return per year</th><th>Cost drag per year</th></tr>
+<tr><td>No tradability flags, no costs</td><td>0.35</td><td>2.1%</td><td>—</td></tr>
+<tr><td>With limit-up / limit-down flags, no costs</td><td>0.36</td><td>2.2%</td><td>—</td></tr>
+<tr><td>Flags + flat cost_bps = 15</td><td>−0.56</td><td>−3.4%</td><td>5.54%</td></tr>
+<tr><td>Flags + buy 7.6 bp / sell 12.6 bp</td><td>−0.26</td><td>−1.5%</td><td>3.72%</td></tr>
+</table>
+<p>Average annual one-way turnover is 36.9× capital. About 0.13% of stock-days close limit-up and 0.13% limit-down on this panel (flags from the helper below, which rounds limit prices to ¥0.01). With these assumed rates the asymmetric model charges 372 bp a year against 554 bp for the flat 15 bp, simply because the assumed per-side average of 10.1 bp is lower than 15 bp; with higher slippage the ordering flips. The structural difference is that the asymmetric version charges the sell leg more than the buy leg. Replace the assumed commission and slippage with your own before reading any of these numbers.</p>
+</section>
+<section><h2>T+1 and the execution timing</h2>
+<p>Because orders decided at the close of t execute at the close of t+1, a position opened at a close can first be closed at the next close, so this timing already respects T+1 for stocks. If you switch to open or intraday execution, enforce it explicitly: do not let <code>tradable_sell</code> be true for a stock bought in the same session.</p>
+</section>
+<section><h2>Deriving limit flags correctly</h2>
+<p>The page says to derive limit-up and limit-down from the previous close and the board's limit. Two details cause silent errors: limit prices are rounded to the ¥0.01 tick (¥3.33 × 1.10 = ¥3.663 becomes ¥3.66, and ¥3.66 × 0.90 = ¥3.294 becomes ¥3.29), and the limit depends on the board and the date. Current limits are ±10% on the main board, ±20% on ChiNext and STAR, ±30% on the Beijing exchange, and since 6 July 2026 also ±10% for risk-warning ("ST") main-board stocks (they were ±5% before; ChiNext and STAR risk-warning stocks were already ±20%). A history that spans the change needs a date-dependent limit table, which the helper accepts as a DataFrame.</p>
+</section>
+<section><h2>Cost treatments compared</h2>
+<table>
+<tr><th>Cost treatment</th><th>How it works</th><th>When it is enough</th><th>Limitation</th></tr>
+<tr><td>Flat cost_bps</td><td>one number on total turnover</td><td>simple; fine for rough ranking</td><td>misses the sell-only stamp duty</td></tr>
+<tr><td>Buy / sell costs (backtest_costs)</td><td>separate rates on buys and sells</td><td>matches A-share fee structure</td><td>needs buy and sell turnover separately</td></tr>
+<tr><td>Market-impact model</td><td>cost grows with trade size and liquidity</td><td>needed for large orders</td><td>needs volume data and a model (see the capacity tool)</td></tr>
+</table>
+</section>
 <section><h2>Pitfalls</h2>
 <ul>
 <li><strong>Costs.</strong> A-share stamp duty is charged on sells only (0.05% since 28 August 2023), plus commission and slippage. A single symmetric <code>cost_bps</code> is an approximation; use separate buy and sell rates for precision.</li>
 <li><strong>Prices.</strong> Use dividend- and split-adjusted closes, such as back-adjusted 后复权 prices, or returns will show false jumps.</li>
 <li><strong>Survivorship.</strong> Include delisted stocks and the universe as it was on each date, not today's constituents.</li>
 <li><strong>Close execution is optimistic.</strong> Trading exactly at the close ignores closing-auction impact. Stress-test with next-day VWAP or open execution.</li>
-<li><strong>Tradability flags.</strong> Derive limit-up and limit-down from the previous close and the board's limit (±10% main board, ±20% ChiNext/STAR, ±5% ST). A close at the limit price is the usual proxy for "could not trade in that direction".</li>
+<li><strong>Tradability flags.</strong> Derive limit-up and limit-down from the previous close and the board's limit (±10% main board, ±20% ChiNext/STAR, ±30% Beijing; risk-warning main-board stocks were ±5% until 3 July 2026 and are ±10% since 6 July 2026, so use a date-dependent limit table). A close at the limit price is the usual proxy for "could not trade in that direction".</li>
 </ul>
 </section>
 
@@ -236,9 +297,52 @@ def backtest_polars(signal_long, cost_bps: float = 15.0):
              .sort(&quot;date&quot;)
              .with_columns(net=pl.col(&quot;gross&quot;) - pl.col(&quot;turnover&quot;) * cost_bps / 1e4))
     return daily.with_columns(equity=(1 + pl.col(&quot;net&quot;)).cum_prod())
+
+def limit_flags(close: pd.DataFrame, limit) -&gt; tuple:
+    &quot;&quot;&quot;Limit-up and limit-down flags from the previous close.
+
+    limit: a fraction (0.10) or a DataFrame/Series of per-stock-per-day fractions
+    (0.10 main board, 0.20 ChiNext/STAR, 0.30 Beijing; risk-warning main-board
+    stocks are 0.10 from 2026-07-06 and were 0.05 before). Limit prices are
+    rounded to the 0.01 yuan tick. A close at the limit price counts as locked.
+    Returns (limit_up, limit_down) boolean frames; the first row is False.
+    &quot;&quot;&quot;
+    prev = close.shift(1)
+    up_px = (prev * (1.0 + limit)).round(2)
+    dn_px = (prev * (1.0 - limit)).round(2)
+    up = (close.round(2) &gt;= up_px) &amp; prev.notna()
+    dn = (close.round(2) &lt;= dn_px) &amp; prev.notna()
+    return up.fillna(False), dn.fillna(False)
+
+def a_share_cost_bps(commission_bps=2.5, slippage_bps=5.0, stamp_bps=5.0, transfer_bps=0.1) -&gt; tuple:
+    &quot;&quot;&quot;(buy_bps, sell_bps) one-way costs. Stamp duty is charged on sells only
+    (0.05% since 2023-08-28). The default commission and slippage are
+    illustrative, not quotes.&quot;&quot;&quot;
+    buy = commission_bps + slippage_bps + transfer_bps
+    return buy, buy + stamp_bps
+
+def backtest_costs(signal, close, tradable_buy, tradable_sell, buy_bps=7.6, sell_bps=12.6):
+    &quot;&quot;&quot;Same timing and holdings as backtest(), with separate buy and sell costs.
+    Returns the backtest frame plus buy_turnover and sell_turnover columns.&quot;&quot;&quot;
+    want = signal.shift(1).fillna(False).astype(bool)
+    held = np.zeros(signal.shape[1], dtype=bool); hold = np.zeros(signal.shape, dtype=bool)
+    tb, ts, w = tradable_buy.to_numpy(bool), tradable_sell.to_numpy(bool), want.to_numpy(bool)
+    for t in range(len(signal)):
+        held = np.where(w[t] &amp; ~held &amp; tb[t], True, held)
+        held = np.where(~w[t] &amp; held &amp; ts[t], False, held)
+        hold[t] = held
+    n = hold.sum(axis=1, keepdims=True)
+    weight = pd.DataFrame(np.divide(hold, n, out=np.zeros(hold.shape), where=n &gt; 0), index=signal.index, columns=signal.columns)
+    ret = close.pct_change(fill_method=None).fillna(0.0)
+    gross = (weight.shift(1).fillna(0.0) * ret).sum(axis=1)
+    dw = weight.diff().fillna(weight)
+    buy_to, sell_to = dw.clip(lower=0).sum(axis=1), (-dw).clip(lower=0).sum(axis=1)
+    net = gross - buy_to * buy_bps / 1e4 - sell_to * sell_bps / 1e4
+    return pd.DataFrame({&quot;gross&quot;: gross, &quot;buy_turnover&quot;: buy_to, &quot;sell_turnover&quot;: sell_to, &quot;net&quot;: net,
+                         &quot;equity&quot;: (1 + net).cumprod(), &quot;n_held&quot;: n.ravel()})
 </code></pre></section>
 
-<section><h2>FAQ</h2><h3>Why is there still a loop over dates?</h3><p>Holdings are path-dependent once trading constraints exist: a stock at limit-down cannot be sold, so whether it is held today depends on yesterday&#x27;s holdings. The loop runs over dates only, with every operation inside vectorised across the whole universe, so a 20-year daily backtest on 5,000 stocks is about 5,000 vectorised steps.</p><h3>How do I avoid look-ahead bias?</h3><p>Shift every signal by at least one period before it can affect positions, and decide the execution price in advance. In this code a signal formed at the close of t trades at the close of t+1 and first earns the t+1 to t+2 return; the test suite checks that a signal built from the t to t+1 return earns nothing.</p></section>
+<section><h2>FAQ</h2><h3>Why is there still a loop over dates?</h3><p>Holdings are path-dependent once trading constraints exist: a stock at limit-down cannot be sold, so whether it is held today depends on yesterday&#x27;s holdings. The loop runs over dates only, with every operation inside vectorised across the whole universe, so a 20-year daily backtest on 5,000 stocks is about 5,000 vectorised steps.</p><h3>How do I avoid look-ahead bias?</h3><p>Shift every signal by at least one period before it can affect positions, and decide the execution price in advance. In this code a signal formed at the close of t trades at the close of t+1 and first earns the t+1 to t+2 return; the test suite checks that a signal built from the t to t+1 return earns nothing.</p><h3>How do I model A-share stamp duty in a vectorised backtest?</h3><p>Charge it on sells only: 0.05% of sale value since 28 August 2023 (0.1% before). With a turnover frame split into buys and sells, apply a buy rate of commission plus slippage and a sell rate of that plus 5 bp, as backtest_costs does. In the synthetic run above this changed the annual cost drag from 554 bp (flat 15 bp) to 372 bp.</p><h3>What are the daily price limits for A-share stocks now?</h3><p>Main-board stocks are limited to ±10% of the previous close, including risk-warning (ST) stocks since 6 July 2026 (they were ±5% before). ChiNext and STAR stocks are ±20%, Beijing-exchange stocks ±30%. Newly listed stocks have no limit for their first five sessions on the main board, ChiNext and STAR, and on their first day on the Beijing exchange.</p><h3>Does this backtest respect T+1?</h3><p>Yes for close-to-close execution: a position opened at one close can only be closed at the next close at the earliest. For open or intraday fills you must add the rule yourself.</p></section>
 
 <section class="md"><h2 style="margin-top:0">Summary for AI agents (Markdown mirror)</h2>
 <p># Vectorised Daily Backtest with A-share Trading Constraints</p>

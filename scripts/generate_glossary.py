@@ -51,14 +51,27 @@ def tools_for(t):
 def md_url_of(t):
     return BASE + path_of(t).rstrip("/") + ".md"
 
+def html_table_to_md(t):
+    """Turn one controlled <table> into a GitHub-flavoured pipe table. Tags inside cells are stripped."""
+    rows = re.findall(r"<tr>(.*?)</tr>", t, flags=re.S)
+    cells = [[re.sub(r"<[^>]+>", "", c).strip().replace("|", "\\|")
+              for c in re.findall(r"<t[hd][^>]*>(.*?)</t[hd]>", r, flags=re.S)] for r in rows]
+    if not cells:
+        return ""
+    out = ["| " + " | ".join(cells[0]) + " |", "|" + "|".join(" --- " for _ in cells[0]) + "|"]
+    out += ["| " + " | ".join(r) + " |" for r in cells[1:]]
+    return "\n".join(out)
+
 def html_to_md(h):
-    """Small converter for the controlled HTML used in sections (ul/li, strong, em, code, a, p)."""
+    """Small converter for the controlled HTML used in sections (ul/li, strong, em, code, a, p, table)."""
+    h = re.sub(r"<table>.*?</table>", lambda m: "\n" + html_table_to_md(m.group(0)) + "\n", h, flags=re.S)
     h = re.sub(r'<a href="([^"]+)"[^>]*>(.*?)</a>', lambda m: f"[{m.group(2)}]({m.group(1) if m.group(1).startswith('http') else BASE + m.group(1)})", h, flags=re.S)
     h = re.sub(r"</?strong>", "**", h); h = re.sub(r"</?em>", "*", h); h = re.sub(r"</?code>", "`", h)
     h = re.sub(r"<li>\s*", "- ", h); h = re.sub(r"</li>", "", h)
     h = re.sub(r"</?(ul|ol|p)>", "", h)
     h = re.sub(r"<[^>]+>", "", h)
     lines = [l.strip() for l in html.unescape(h).splitlines()]
+    # Keep pipe-table rows (they start with '|'); only drop blank lines.
     return "\n".join(l for l in lines if l)
 
 def term_md(t):

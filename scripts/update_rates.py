@@ -4,17 +4,21 @@
 Source: U.S. Department of the Treasury, Daily Treasury Par Yield Curve Rates
 (U.S. government data, public domain). Standard library only.
 
+The year CSV is the static archive file. The old
+daily-treasury-rates.csv/{year}/all endpoint returned HTTP 404
+(Actions run 46937629762, 2026-12-02, commit 8ef1bcd).
+
 Usage (repo root):  python3 scripts/update_rates.py [--csv local_file.csv]
 Writes the file only when the latest curve date changes, so unchanged days
 produce no commit.
 """
-import csv, io, json, math, pathlib, re, sys, urllib.request
+import csv, io, json, math, pathlib, re, sys, urllib.error, urllib.request
 from datetime import date, datetime, timezone
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 OUT = REPO / "data" / "rates.json"
 URL = ("https://home.treasury.gov/resource-center/data-chart-center/interest-rates/"
-       "daily-treasury-rates.csv/{y}/all?type=daily_treasury_yield_curve&field_tdr_date_value={y}&page&_format=csv")
+       "daily-treasury-rate-archives/par-yield-curve-rates-{y}.csv")
 PAGE = "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve"
 
 def tenor_years(label):
@@ -47,9 +51,15 @@ def parse(text):
     return best
 
 def fetch(year):
+    """Return the year's CSV, or None when that archive file does not exist yet."""
     req = urllib.request.Request(URL.format(y=year), headers={"User-Agent": "quantcore-labs-rates-updater"})
-    with urllib.request.urlopen(req, timeout=60) as r:
-        return r.read().decode("utf-8")
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return r.read().decode("utf-8")
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return None
+        raise
 
 def build(best):
     d, pts = best
@@ -75,7 +85,13 @@ def main():
         best = parse(pathlib.Path(sys.argv[sys.argv.index("--csv") + 1]).read_text())
     else:
         y = date.today().year
-        best = parse(fetch(y)) or parse(fetch(y - 1))   # early January: no rows yet this year
+        best = None
+        for year in (y, y - 1):  # early January: this year's archive may not exist yet
+            text = fetch(year)
+            if text:
+                best = parse(text)
+            if best:
+                break
     if not best:
         sys.exit("no yield curve rows found")
     data = build(best)

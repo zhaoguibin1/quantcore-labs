@@ -11,6 +11,7 @@ def realized_vol(prices, periods_per_year=252) -> float:
 
     periods_per_year annualises a SINGLE window. Use 1 to return the
     un-annualised sqrt(sum of squares). Prices must be positive.
+    For a window of N returns pass periods_per_year = P/N (P = periods per year); passing P annualises as if the window were one period.
     """
     px = np.asarray(prices, dtype=float)
     if px.size < 2 or not np.all(np.isfinite(px)) or np.any(px <= 0):

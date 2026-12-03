@@ -27,6 +27,57 @@ std = 0 → the ratio is undefined (returned as NaN).
 - Some published Sharpes subtract r_f/P, or divide by the population standard deviation, or leave the ratio un-annualised. Those are different statistics. Quote P and the risk-free treatment next to the number.
 - Downside-only volatility is the [Sortino ratio](https://quantcore-labs.com/glossary/sortino-ratio/). Active return over tracking error is the [information ratio](https://quantcore-labs.com/glossary/information-ratio/).
 
+## Worked example
+
+Ten daily returns, in percent: 1.2, −0.4, 0.7, 0.1, −0.9, 1.5, 0.3, −0.2, 0.6, 0.4. Take a 2 percent annual risk-free rate and P = 252.
+- Per-period risk-free rate: (1.02)^(1/252) − 1 = 0.00786% per day (simple division would give 0.00794%).
+- Mean excess return = 0.3221% per day. Sample standard deviation of the excess returns = 0.7243% per day.
+- Per-period ratio = 0.4448. Multiply by sqrt(252) = 15.8745 to annualise: **Sharpe = 7.061**.
+The same ten numbers give different "Sharpe ratios" depending on the convention, which is why P and the risk-free treatment belong next to the figure:
+| Convention (same ten returns) | Sharpe |
+| --- | --- |
+| Page convention: compounded r_f, ddof=1, P=252 | 7.061 |
+| Same data, simple r_f/P instead of compounding | 7.059 |
+| Same data, population std (ddof=0) | 7.443 |
+| Same data, P=242 (China A-share calendar) | 6.912 |
+| Same data, not annualised (per-period ratio) | 0.445 |
+Ten observations is far too few to say anything about skill; it is small enough to check by hand, which is the point of the example.
+
+## How noisy is a measured Sharpe ratio?
+
+A synthetic return stream with a true annualised Sharpe of exactly 1.0 (daily volatility 1%, i.i.d. normal, zero risk-free rate, P = 252), re-drawn 5,000 times for each history length. The Sharpe computed on each draw:
+| Years of daily data | Std. dev. of measured Sharpe | sqrt((1 + SR²/(2P)) / years) | 5th to 95th percentile | Draws with measured Sharpe ≤ 0 |
+| --- | --- | --- | --- | --- |
+| 1 | 1.00 | 1.00 | −0.61 to 2.69 | 15.8% |
+| 3 | 0.58 | 0.58 | 0.06 to 1.93 | 4.0% |
+| 5 | 0.45 | 0.45 | 0.25 to 1.74 | 1.3% |
+With one year of data the measured number for a true-1.0 strategy routinely lands anywhere between about −0.6 and 2.7. The closed-form column is the i.i.d. approximation for the standard error of an annualised Sharpe (Lo, 2002), written for P periods per year; with P = 252 it is almost exactly 1 / sqrt(years), and the simulation agrees because the simulated returns are i.i.d. Real returns with autocorrelation, fat tails or smoothing will be noisier, not tighter.
+
+## A-share notes: calendar, price limits and costs
+
+Three A-share details change how a Sharpe ratio should be computed and read.
+- **P.** The Shanghai and Shenzhen exchanges traded 242 days in 2023, 242 in 2024, 243 in 2025 and 242 in 2026, so P = 242 is the usual choice; using 252 inflates sqrt(P) by 2.0%.
+- **T+1 and price limits.** Stocks bought today cannot be sold until the next trading day, and daily moves are capped at ±10% on the main board (since 6 July 2026 that includes risk-warning "ST" stocks, which were ±5% before), ±20% on ChiNext and STAR, and ±30% on the Beijing exchange. Close-to-close returns of a stock that locks at the limit understate the loss you could not avoid and overstate how smoothly you could have exited, so a Sharpe built on them is flattering for strategies that hold limit-prone names.
+- **Trading costs are not in the ratio unless you put them there.** Stamp duty is 0.05% on the seller only (halved from 0.1% on 28 August 2023), plus a securities transfer fee of about 0.001% on each side and a negotiated commission. The table assumes an illustrative 0.025% commission and 0.05% slippage per side, so a round trip costs 0.202%.
+Illustrative effect of turnover on a strategy that earns 15% a year gross with 12% annual volatility (gross Sharpe 1.25 at a zero risk-free rate). Turnover is one-way traded value as a multiple of capital per year:
+| One-way turnover per year | Cost drag per year | Net return | Gross Sharpe | Net Sharpe |
+| --- | --- | --- | --- | --- |
+| 5× | 0.51% | 14.49% | 1.25 | 1.21 |
+| 20× | 2.02% | 12.98% | 1.25 | 1.08 |
+| 60× | 6.06% | 8.94% | 1.25 | 0.74 |
+| 120× | 12.12% | 2.88% | 1.25 | 0.24 |
+The costs are subtracted from the return and leave the volatility unchanged here, which is a simplification. The point is the shape: a ratio that looks respectable before costs can vanish at high turnover, and A-share stamp duty makes the sell leg more expensive than the buy leg.
+
+## Sharpe and its relatives
+
+How the Sharpe ratio sits next to its relatives on this site:
+| Ratio | Numerator | Denominator | What counts as risk |
+| --- | --- | --- | --- |
+| Sharpe | excess over cash | sample std of excess | all volatility, up and down |
+| Sortino | excess over a target (MAR) | root-mean-square of shortfalls, over all periods | only downside |
+| Information ratio | excess over a benchmark | tracking error | volatility of the gap |
+| Calmar | CAGR | \|maximum drawdown\| | one worst episode |
+
 ## Pitfalls
 
 - **It is a sample moment.** A short window, or a window that happens to contain one regime, moves the ratio a lot. It does not carry a promise about the next window.
@@ -71,6 +122,14 @@ An annual rate of 2 percent is not 2/252 per day under compound interest. The pe
 **Is a Sharpe ratio of 1 good?**
 
 It means the sample's mean excess return equalled its annualised volatility. Whether that is attractive depends on the sample, the costs that were left out, and the drawdowns. The ratio is not a threshold for taking a position.
+
+**What Sharpe ratio is realistic after costs?**
+
+There is no universal number. The measured value depends on the sample, the sampling frequency, the costs included and how many variants were tried before this one was reported. In the simulation above, a strategy with a true Sharpe of 1.0 measured between about −0.6 and 2.7 on one year of daily data, so a single-year figure says little.
+
+**Should I use 242 or 252 for China A-shares?**
+
+The calendar determines it. The Chinese exchanges had 242 trading days in 2023, 2024 and 2026 and 243 in 2025, so 242 matches the market; 252 is the US convention. The choice scales the annualised ratio by sqrt(252/242), about 2.0 percent.
 
 ## Use it in a calculator
 

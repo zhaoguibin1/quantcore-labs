@@ -10,7 +10,7 @@ import pandas as pd
 def forward_returns(close: pd.DataFrame, horizon: int = 1, lag: int = 1) -> pd.DataFrame:
     """Forward return aligned to the signal date.
     close: dates x assets. A signal computed at the close of t is traded at t+lag
-    (lag=1 suits A-share T+1 execution) and held for `horizon` periods."""
+    (lag=1: trade on the session after the signal is known) and held for `horizon` periods."""
     return close.shift(-lag - horizon) / close.shift(-lag) - 1
 
 def information_coefficient(factor: pd.DataFrame, fwd_ret: pd.DataFrame,
