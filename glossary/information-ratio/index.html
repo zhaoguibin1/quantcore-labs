@@ -107,6 +107,22 @@
             "@type": "Answer",
             "text": "If the question is what the investor kept versus the benchmark, yes. If the question is whether the holdings differed from the benchmark before costs, no. The function uses the two return series you pass in, so the choice of fees happens before the call."
           }
+        },
+        {
+          "@type": "Question",
+          "name": "What is a good information ratio?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "There is no universal threshold. A common rule of thumb (Grinold and Kahn) calls 0.5 good and 1.0 exceptional for an active manager, but the value depends on the benchmark, the sample length and the costs. With i.i.d. active returns the standard error is about 1/√years, so an IR of 0.5 needs about 16 years of data to be two standard errors above zero."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can an information ratio be positive with no skill?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. In the synthetic samples above, portfolios with beta 1.2 and no alpha averaged an IR of 0.39 against their benchmark when it drifted up, and portfolios identical to the benchmark averaged 0.85 when the benchmark omitted dividends."
+          }
         }
       ]
     },
@@ -194,6 +210,79 @@ std(a) = 0 → NaN (the portfolio matched the benchmark exactly in-sample).</pre
 <li>A <a href="/glossary/sharpe-ratio/">Sharpe ratio</a> uses excess return over cash. An information ratio uses excess return over the benchmark you were hired to beat, or chose to compare with.</li>
 </ul>
 </section>
+<section><h2>Worked example</h2>
+<p>Ten daily returns for a portfolio and its benchmark, and the active return (portfolio minus benchmark):</p>
+<table>
+<tr><th>Day</th><th>Portfolio</th><th>Benchmark</th><th>Active</th></tr>
+<tr><td>1</td><td>1.2%</td><td>1.0%</td><td>0.2%</td></tr>
+<tr><td>2</td><td>−0.4%</td><td>−0.6%</td><td>0.2%</td></tr>
+<tr><td>3</td><td>0.7%</td><td>0.8%</td><td>−0.1%</td></tr>
+<tr><td>4</td><td>0.1%</td><td>0.0%</td><td>0.1%</td></tr>
+<tr><td>5</td><td>−0.9%</td><td>−1.1%</td><td>0.2%</td></tr>
+<tr><td>6</td><td>1.5%</td><td>1.2%</td><td>0.3%</td></tr>
+<tr><td>7</td><td>0.3%</td><td>0.4%</td><td>−0.1%</td></tr>
+<tr><td>8</td><td>−0.2%</td><td>−0.3%</td><td>0.1%</td></tr>
+<tr><td>9</td><td>0.6%</td><td>0.5%</td><td>0.1%</td></tr>
+<tr><td>10</td><td>0.4%</td><td>0.2%</td><td>0.2%</td></tr>
+</table>
+<ul>
+<li>Mean active return = 0.120% per day. Sample standard deviation of the active returns = 0.132% per day.</li>
+<li>Tracking error (annualised) = 0.132% × √252 = <strong>2.09%</strong>.</li>
+<li>Annualised mean active return = 30.2% (arithmetic, ×252).</li>
+<li>Information ratio = 0.911 per day × √252 = <strong>14.47</strong>.</li>
+</ul>
+<p>The ratio is the same as annualised mean active return divided by tracking error only because both are scaled consistently: 0.3024 / 0.0209 = 14.47. Ten days is a toy sample, and extrapolating it to a year gives absurd figures; the point is only the arithmetic.</p>
+</section>
+<section><h2>Two ways the ratio flatters a portfolio</h2>
+<p>2,000 synthetic three-year samples of daily returns (benchmark: 10% annual drift, 20% volatility; 3% idiosyncratic noise; seed 20261202). Each row reports the average over the 2,000 samples. Two common ways an information ratio flatters a portfolio with no skill:</p>
+<table>
+<tr><th>Case</th><th>Tracking error / residual vol</th><th>Average IR</th><th>Samples with IR > 0</th></tr>
+<tr><td>Portfolio = 1.2 × benchmark + noise (no alpha by construction)</td><td>5.1%</td><td>0.39</td><td>74%</td></tr>
+<tr><td>Same portfolios, after regressing out beta (alpha / residual vol)</td><td>3.0%</td><td>0.00</td><td>51%</td></tr>
+<tr><td>Portfolio = benchmark + noise, right (total-return) benchmark</td><td>3.1%</td><td>0.00</td><td>51%</td></tr>
+<tr><td>Same portfolios, benchmark omits a 2.5% dividend yield (illustrative)</td><td>3.1%</td><td>0.85</td><td>93%</td></tr>
+</table>
+<p>In the first row the portfolio has no skill by construction, yet its average IR against the benchmark is positive because beta 1.2 earns an extra 0.2 × market return when the market drifts up; the reading depends on the sample, which is why only 74% of draws are positive and some are negative. In the last row the portfolio and the benchmark are the same up to noise, and the IR is positive on average purely because the benchmark leaves out dividends. A price-return index such as the headline CSI 300 omits dividends while a stock portfolio collects them, so compare with the total-return version of the index.</p>
+</section>
+<section><h2>How much history is enough?</h2>
+<p>An annualised information ratio measured over y years has a standard error of about 1/√y when active returns are i.i.d. (the same approximation as for a Sharpe ratio). The years of data needed before the measured IR is two or three standard errors from zero:</p>
+<table>
+<tr><th>True IR</th><th>Years for t = 2</th><th>Years for t = 3</th></tr>
+<tr><td>0.3</td><td>44.4</td><td>100.0</td></tr>
+<tr><td>0.5</td><td>16.0</td><td>36.0</td></tr>
+<tr><td>0.8</td><td>7.1</td><td>16.0</td></tr>
+<tr><td>1.0</td><td>4.0</td><td>9.0</td></tr>
+</table>
+<p>A sustained IR of 0.5, which is already good for a long-only active manager, takes about 16 years to separate from zero at two standard errors.</p>
+</section>
+<section><h2>Report the tracking error too</h2>
+<p>The ratio does not tell you how much active risk is being run. A high IR on a tiny tracking error can come from a few basis points of average difference:</p>
+<table>
+<tr><th>Tracking error</th><th>Mean active return per year</th><th>Information ratio</th></tr>
+<tr><td>2%</td><td>1%</td><td>0.50</td></tr>
+<tr><td>4%</td><td>2%</td><td>0.50</td></tr>
+<tr><td>8%</td><td>4%</td><td>0.50</td></tr>
+<tr><td>8%</td><td>1%</td><td>0.12</td></tr>
+</table>
+<p>Report the tracking error and the active return next to the ratio.</p>
+</section>
+<section><h2>A-share notes: benchmarks, long-only and frictions</h2>
+<ul>
+<li><strong>Benchmark choice.</strong> The CSI 300 (large caps), CSI 500 (mid caps) and CSI 1000 (small caps) behave differently, and so do the ChiNext and STAR indices (±20% daily limits). The same stock portfolio can look skilled against one and unskilled against another; pick the benchmark that matches the mandate, and use the total-return version.</li>
+<li><strong>Long-only active.</strong> Most A-share index-enhancement mandates are long-only. Shorting individual stocks is largely unavailable to retail (securities lending via the refinancing channel has been suspended since 11 July 2024), so an underweight cannot exceed the stock's benchmark weight, which limits how much of the active bet can come from names expected to fall.</li>
+<li><strong>T+1 and limits.</strong> Stocks bought today cannot be sold until the next session, and a stock locked at the daily limit (±10% main board, ±5% for risk-warning main-board stocks until 3 July 2026 and ±10% since 6 July 2026) may not be tradable. Benchmark returns include moves the portfolio could not trade, so these frictions show up as tracking error.</li>
+<li><strong>Costs.</strong> Stamp duty of 0.05% on the sell side, plus commission, transfer fee and slippage, are real active-return deductions and should be inside the portfolio series before the ratio is computed.</li>
+</ul>
+</section>
+<section><h2>Information ratio next to related measures</h2>
+<table>
+<tr><th>Measure</th><th>Return side</th><th>Risk side</th><th>What it can mislead about</th></tr>
+<tr><td>Sharpe ratio</td><td>excess return over cash</td><td>volatility of the portfolio</td><td>no benchmark; rewards beta</td></tr>
+<tr><td>Information ratio</td><td>excess return over a benchmark</td><td>tracking error</td><td>rewards benchmark mismatch and dividend omissions</td></tr>
+<tr><td>Information coefficient</td><td>correlation of a signal and later returns</td><td>n/a</td><td>cross-sectional, not a time-series ratio</td></tr>
+<tr><td>Alpha / residual volatility</td><td>intercept after regressing out beta</td><td>residual volatility</td><td>needs a model for the market factor</td></tr>
+</table>
+</section>
 <section><h2>Pitfalls</h2>
 <ul>
 <li><strong>The benchmark has to be the one that was investable on that timing.</strong> Comparing a close-to-close portfolio with a benchmark that includes a return the portfolio could not have earned inflates the ratio.</li>
@@ -222,7 +311,7 @@ def information_ratio(port, bench, periods=252) -&gt; float:
     return float(active.mean() / sd * np.sqrt(periods))
 </code></pre></section>
 
-<section><h2>FAQ</h2><h3>How is this different from the information coefficient?</h3><p>The information coefficient correlates a cross-section of forecasts with a cross-section of outcomes on one date. The information ratio divides a time series of active returns by their standard deviation. Similar names, different objects.</p><h3>Should the active return include fees?</h3><p>If the question is what the investor kept versus the benchmark, yes. If the question is whether the holdings differed from the benchmark before costs, no. The function uses the two return series you pass in, so the choice of fees happens before the call.</p></section>
+<section><h2>FAQ</h2><h3>How is this different from the information coefficient?</h3><p>The information coefficient correlates a cross-section of forecasts with a cross-section of outcomes on one date. The information ratio divides a time series of active returns by their standard deviation. Similar names, different objects.</p><h3>Should the active return include fees?</h3><p>If the question is what the investor kept versus the benchmark, yes. If the question is whether the holdings differed from the benchmark before costs, no. The function uses the two return series you pass in, so the choice of fees happens before the call.</p><h3>What is a good information ratio?</h3><p>There is no universal threshold. A common rule of thumb (Grinold and Kahn) calls 0.5 good and 1.0 exceptional for an active manager, but the value depends on the benchmark, the sample length and the costs. With i.i.d. active returns the standard error is about 1/√years, so an IR of 0.5 needs about 16 years of data to be two standard errors above zero.</p><h3>Can an information ratio be positive with no skill?</h3><p>Yes. In the synthetic samples above, portfolios with beta 1.2 and no alpha averaged an IR of 0.39 against their benchmark when it drifted up, and portfolios identical to the benchmark averaged 0.85 when the benchmark omitted dividends.</p></section>
 
 <section class="md"><h2 style="margin-top:0">Summary for AI agents (Markdown mirror)</h2>
 <p># Information Ratio</p>

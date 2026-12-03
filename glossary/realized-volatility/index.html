@@ -77,7 +77,7 @@
       "license": "https://opensource.org/license/mit",
       "url": "https://quantcore-labs.com/glossary/realized-volatility/",
       "contentUrl": "https://quantcore-labs.com/glossary/realized-volatility/realized-volatility.py",
-      "text": "import numpy as np\n\ndef realized_vol(prices, periods_per_year=252) -> float:\n    \"\"\"Square root of summed squared log returns, scaled by periods_per_year.\n\n    periods_per_year annualises a SINGLE window. Use 1 to return the\n    un-annualised sqrt(sum of squares). Prices must be positive.\n    \"\"\"\n    px = np.asarray(prices, dtype=float)\n    if px.size < 2 or not np.all(np.isfinite(px)) or np.any(px <= 0):\n        raise ValueError(\"need at least two positive finite prices\")\n    if periods_per_year <= 0:\n        raise ValueError(\"periods_per_year must be positive\")\n    r = np.diff(np.log(px))\n    return float(np.sqrt(np.sum(r * r) * periods_per_year))\n",
+      "text": "import numpy as np\n\ndef realized_vol(prices, periods_per_year=252) -> float:\n    \"\"\"Square root of summed squared log returns, scaled by periods_per_year.\n\n    periods_per_year annualises a SINGLE window. Use 1 to return the\n    un-annualised sqrt(sum of squares). Prices must be positive.\n    For a window of N returns pass periods_per_year = P/N (P = periods per year); passing P annualises as if the window were one period.\n    \"\"\"\n    px = np.asarray(prices, dtype=float)\n    if px.size < 2 or not np.all(np.isfinite(px)) or np.any(px <= 0):\n        raise ValueError(\"need at least two positive finite prices\")\n    if periods_per_year <= 0:\n        raise ValueError(\"periods_per_year must be positive\")\n    r = np.diff(np.log(px))\n    return float(np.sqrt(np.sum(r * r) * periods_per_year))\n",
       "isPartOf": {
         "@id": "https://quantcore-labs.com/code/#hub"
       },
@@ -106,6 +106,30 @@
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "Squared log returns add up to integrated variance for a diffusion. Squared simple returns are close when the moves are small and are a different estimator when they are not. The function uses logs."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I annualise the realised volatility of N daily returns?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Take the mean of the squared returns and multiply by the number of periods in a year: variance = (P/N) Σ r². With the page's function, pass periods_per_year = P/N. Passing 252 for a 20-day window overstates volatility by √20 ≈ 4.5."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What do variance futures settle on?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "On annualised realised variance, the mean squared log return with the mean assumed to be zero, scaled by a year's days. Cboe's S&P 500 Variance futures quote directly in variance points (return × 100, squared) with a $1 multiplier, so a 20% volatility strike corresponds to 400 and the payoff is linear in variance."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do variance futures exist for A-share indices?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Not on CFFEX as of 2 December 2026, from its recent listing notices, which cover index futures and options only. Volatility exposure on A-shares can be approached with index options and ETF options; this page is educational and not a recommendation to trade them."
           }
         }
       ]
@@ -196,9 +220,66 @@ The sum of squares, not the square of the sum. Signs of returns do not matter.</
 <li>Close-to-close volatility is the ordinary standard deviation of daily log returns, a different estimator. Range estimators such as <a href="/glossary/parkinson-volatility/">Parkinson</a> use high and low. A conditional model is <a href="/glossary/garch/">GARCH</a>.</li>
 </ul>
 </section>
+<section><h2>Worked example: five returns to an annualised number</h2>
+<p>Six closes, five log returns. The table lists r<sub>i</sub> = ln(P<sub>i</sub>/P<sub>i−1</sub>) and r<sub>i</sub>² in units of 10⁻⁴:</p>
+<table>
+<tr><th>#</th><th>Move</th><th>Log return</th><th>r² (×10⁻⁴)</th></tr>
+<tr><td>1</td><td>100.0 → 101.0</td><td>0.9950%</td><td>0.9901</td></tr><tr><td>2</td><td>101.0 → 99.5</td><td>−1.4963%</td><td>2.2389</td></tr><tr><td>3</td><td>99.5 → 100.5</td><td>1.0000%</td><td>1.0000</td></tr><tr><td>4</td><td>100.5 → 102.0</td><td>1.4815%</td><td>2.1949</td></tr><tr><td>5</td><td>102.0 → 101.0</td><td>−0.9852%</td><td>0.9707</td></tr>
+</table>
+<p>Σr² = 7.3945 × 10⁻⁴, so the mean daily variance is 1.4789 × 10⁻⁴ and the daily volatility is 1.2161%. Annualised over 252 days, 19.31%. In the page's function that is <code>realized_vol(prices, periods_per_year=252/5)</code> = 19.31%, <em>not</em> <code>realized_vol(prices, 252)</code>, which returns 43.17%: the argument scales the <em>sum</em> of squares, so a window of N returns needs 252/N.</p>
+</section>
+<section><h2>The annualisation pitfall for multi-day windows</h2>
+<p>The same effect on 20 synthetic daily returns (Gaussian, 1.2% daily volatility, seed 20261202):</p><table>
+<tr><th>Call</th><th>Result</th><th>Comment</th></tr>
+<tr><td><code>realized_vol(prices, 252)</code></td><td>90.1%</td><td>overstated: sums 20 days of variance and labels it one year's</td></tr>
+<tr><td><code>realized_vol(prices, 252/20)</code></td><td>20.1%</td><td>correct: annualised mean daily variance</td></tr>
+<tr><td><code>np.std(r, ddof=1) * sqrt(252)</code></td><td>19.9%</td><td>close; subtracts the sample mean and uses N−1</td></tr>
+<tr><td><code>realized_vol(prices, 1)</code></td><td>5.7%</td><td>raw 20-day volatility, not annualised</td></tr>
+</table><p>Ratio of the first two lines: 4.47 = √20.</p>
+</section>
+<section><h2>Sampling frequency and quote noise</h2>
+<p>An efficient price with 25% annualised volatility sampled each minute of a 240-minute A-share session (09:30–11:30 and 13:00–15:00), 250 days, and the same path observed with an independent ±0.02% bid-ask bounce on every quote (seed 20261202). Realised volatility from squared returns at different sampling intervals, annualised with 242 days:</p>
+<table>
+<tr><th>Sampling interval</th><th>From the efficient price</th><th>From quotes with bid-ask bounce</th></tr>
+<tr><td>1-minute</td><td>25.1%</td><td>26.0%</td></tr>
+<tr><td>5-minute</td><td>25.3%</td><td>25.4%</td></tr>
+<tr><td>15-minute</td><td>25.6%</td><td>25.6%</td></tr>
+<tr><td>30-minute</td><td>25.5%</td><td>25.5%</td></tr>
+<tr><td>60-minute</td><td>25.8%</td><td>25.7%</td></tr>
+<tr><td>close to close within the day</td><td>27.8%</td><td>27.8%</td></tr>
+</table>
+<p>Both columns sit near 25% (the simulated path's own realised value is a little different from 25% because the sample is finite). The bounce shows up in the 1-minute row only, where it adds about a point; every return carries two copies of the noise, so the bias scales with the spread and shrinks as the interval grows. With a wider spread or tick-by-tick sampling it is much larger, which is why practitioners use 5-minute or 15-minute sampling, subsampling or noise-robust estimators. The size of the bias depends entirely on the assumed spread; check it on your own quotes.</p>
+</section>
+<section><h2>Overnight returns</h2>
+<p>Intraday-only realised volatility leaves out the close-to-open gap. If a share of the daily variance arrives overnight, an intraday-only estimate understates the total. With an assumed overnight share of 25%, the intraday estimate shows 86.6% of the close-to-close volatility (√0.75), i.e. 13.4% too low; with 40% it shows 77.5%. Measure the overnight share on your own data; it differs by stock and period.</p>
+</section>
+<section><h2>From realised volatility to a variance contract</h2>
+<p>The variance a futures or swap contract settles on is the annualised <em>mean of squared returns, with the mean return assumed to be zero</em>, which is the page's quantity squared. Cboe's S&amp;P 500 Variance (VA) futures, launched on 23 September 2024, settle on 252 times the average squared daily log return, quoted in percentage points squared (return × 100), with a $1 multiplier per variance point. For the five returns above that is 252/5 × Σ(100 r)² = 372.7 variance points, a volatility of √372.7 = 19.31%.</p>
+<p>Suppose a long position was opened at a variance of 400 (a 20% volatility strike). A settlement at 372.7 would pay −27.3 dollars per contract, and a settlement of 625 (25% volatility) would pay +225 dollars; at 15% volatility it would pay −175 dollars. The payoff is linear in variance and therefore convex in volatility: the gain from a 5-point rise in volatility (from 20 to 25) is $225, and the loss from a 5-point fall (20 to 15) is $175.</p>
+<p>The settlement details (day count, which fixing is used for the last return, rounding, the first return) are set by the contract specification; check the exchange's current document before relying on any of this.</p>
+</section>
+<section><h2>A-share notes</h2>
+<ul>
+<li><strong>No variance futures.</strong> As of 2 December 2026, CFFEX lists index futures (IH, IF, IC, IM) and index options (HO, IO, MO). The recent listing notices (for example 2026 No. 40, 46 and 53) cover only those; I found no exchange-listed variance or volatility futures on A-share indices. A realised-variance exposure therefore has to be built from options or traded over the counter.</li>
+<li><strong>Trading day.</strong> 240 minutes in two sessions. Use the exchange calendar to count days (about 242 sessions a year) rather than 252.</li>
+<li><strong>Limits.</strong> The ±10% main-board limit caps a single day's log return at ln(1.10) = 9.53% (or ln(0.90) = −10.54%), so a single locked day contributes at most 91×10⁻⁴ to Σr². Locked days also make returns arrive in lumps over several sessions, which makes daily realised volatility understate the true variance of the price you could not trade.</li>
+<li><strong>Call auctions.</strong> The opening auction sets the first price; the closing auction price is the day's close. Mixing auction prints with continuous-trading quotes changes the first and last return of the day.</li>
+</ul>
+</section>
+<section><h2>Estimators compared</h2>
+<table>
+<tr><th>Estimator</th><th>Formula</th><th>Strength</th><th>Limitation</th></tr>
+<tr><td>Realised vol (sum of squares)</td><td>√(Σ r² · P)</td><td>no mean; matches variance contracts</td><td>window length must be handled in P</td></tr>
+<tr><td>Sample standard deviation</td><td>std(r) · √P</td><td>removes the mean</td><td>N−1 and the mean matter in short windows</td></tr>
+<tr><td>Parkinson</td><td>√(mean ln(H/L)²/(4 ln 2) · P)</td><td>uses the high-low range</td><td>assumes no drift and continuous trading; ignores gaps</td></tr>
+<tr><td>EWMA</td><td>√(λσ² + (1−λ)r²)</td><td>reacts quickly, forecast</td><td>λ is a choice</td></tr>
+<tr><td>Implied volatility</td><td>inverted from option prices</td><td>forward-looking</td><td>a price, includes a risk premium</td></tr>
+</table>
+</section>
 <section><h2>Pitfalls</h2>
 <ul>
 <li><strong>Annualisation is the easy mistake.</strong> Σ r² over 252 daily returns is already a year of variance. Multiplying by another 252 is wrong. Use P = 1 for a pre-aggregated sum you do not want scaled.</li>
+<li><strong>Window length.</strong> A 20-day window with periods_per_year=252 returns √20 ≈ 4.5 times the annualised volatility. Use 252/20.</li>
 <li><strong>Microstructure.</strong> Bid-ask bounce biases the sum of squares up as the sampling gets finer. One-second returns on a wide spread mostly measure the spread.</li>
 <li><strong>Jumps and overnight.</strong> A close-to-open jump is one large r_i if you include it, and is invisible if you only pass the cash session. Neither choice is free.</li>
 <li><strong>Zeros and negative prices.</strong> Log returns require positive prices. The function rejects the rest.</li>
@@ -214,6 +295,7 @@ def realized_vol(prices, periods_per_year=252) -&gt; float:
 
     periods_per_year annualises a SINGLE window. Use 1 to return the
     un-annualised sqrt(sum of squares). Prices must be positive.
+    For a window of N returns pass periods_per_year = P/N (P = periods per year); passing P annualises as if the window were one period.
     &quot;&quot;&quot;
     px = np.asarray(prices, dtype=float)
     if px.size &lt; 2 or not np.all(np.isfinite(px)) or np.any(px &lt;= 0):
@@ -224,7 +306,7 @@ def realized_vol(prices, periods_per_year=252) -&gt; float:
     return float(np.sqrt(np.sum(r * r) * periods_per_year))
 </code></pre></section>
 
-<section><h2>FAQ</h2><h3>How do I annualise a year of daily realized variances?</h3><p>Average the daily sums of squared intraday returns first (that average estimates average daily variance), then multiply by the number of sessions in a year and take the square root. Passing every intraday price of the year into this function with periods_per_year=252 multiplies a year of variance by 252.</p><h3>Why log returns?</h3><p>Squared log returns add up to integrated variance for a diffusion. Squared simple returns are close when the moves are small and are a different estimator when they are not. The function uses logs.</p></section>
+<section><h2>FAQ</h2><h3>How do I annualise a year of daily realized variances?</h3><p>Average the daily sums of squared intraday returns first (that average estimates average daily variance), then multiply by the number of sessions in a year and take the square root. Passing every intraday price of the year into this function with periods_per_year=252 multiplies a year of variance by 252.</p><h3>Why log returns?</h3><p>Squared log returns add up to integrated variance for a diffusion. Squared simple returns are close when the moves are small and are a different estimator when they are not. The function uses logs.</p><h3>How do I annualise the realised volatility of N daily returns?</h3><p>Take the mean of the squared returns and multiply by the number of periods in a year: variance = (P/N) Σ r². With the page&#x27;s function, pass periods_per_year = P/N. Passing 252 for a 20-day window overstates volatility by √20 ≈ 4.5.</p><h3>What do variance futures settle on?</h3><p>On annualised realised variance, the mean squared log return with the mean assumed to be zero, scaled by a year&#x27;s days. Cboe&#x27;s S&amp;P 500 Variance futures quote directly in variance points (return × 100, squared) with a $1 multiplier, so a 20% volatility strike corresponds to 400 and the payoff is linear in variance.</p><h3>Do variance futures exist for A-share indices?</h3><p>Not on CFFEX as of 2 December 2026, from its recent listing notices, which cover index futures and options only. Volatility exposure on A-shares can be approached with index options and ETF options; this page is educational and not a recommendation to trade them.</p></section>
 
 <section class="md"><h2 style="margin-top:0">Summary for AI agents (Markdown mirror)</h2>
 <p># Realized Volatility</p>

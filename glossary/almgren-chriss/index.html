@@ -107,6 +107,30 @@
             "@type": "Answer",
             "text": "No. κ above uses temporary impact η only. In the original linear model, adding permanent impact changes expected cost and does not change this particular trajectory. If your impact model is not that one, do not reuse the path unchanged."
           }
+        },
+        {
+          "@type": "Question",
+          "name": "What are the units of eta and sigma in the Almgren-Chriss trajectory?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "σ is in price units per square root of the time unit and η in price units per share per (shares per time unit), with T in the same time unit. If T is in days then σ is the daily absolute price volatility (for a ¥10 stock with 2.5% daily volatility, ¥0.25) and η is per day. Mixing minutes and days is the most common source of an absurd κ."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does stamp duty change the optimal Almgren-Chriss schedule?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Not in the standard model: stamp duty is proportional to the sale value and independent of how the sale is split in time, so it adds the same amount to every schedule."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How does T+1 affect an execution schedule in A-shares?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "You can only sell shares you held at the start of the day, and shares you buy cannot be sold again until the next session. Intraday schedules therefore apply to one-directional programs (a sale of existing inventory or a buy you are happy to hold overnight), not to round trips."
+          }
         }
       ]
     },
@@ -201,6 +225,52 @@ Trades are the decreases of x. x(0) = X and x(T) = 0.</pre></section>
 <li>The cost the path is balancing is the same object as <a href="/glossary/implementation-shortfall/">implementation shortfall</a>: impact paid now versus the risk of still being in the position later.</li>
 </ul>
 </section>
+<section><h2>Worked example: cost versus risk</h2>
+<p>Sell 100,000 shares of a ¥10 stock (¥1,000,000 notional) within one trading day, T = 1. Assumed inputs: price volatility σ = ¥0.25 per √day (2.5% daily), temporary-impact coefficient η = 10⁻⁷ (¥ of price concession per share, per share traded per day), permanent impact zero as on the page. The straight-line schedule (κ = 0) sells 100,000/1 = 100,000 shares a day evenly; its expected temporary-impact cost is ηX²/T = 1,000, and the standard deviation of the cost from the unsold inventory moving is σX√(T/3) = 14,434. Raising the risk aversion λ raises κ = √(λσ²/η), front-loads the schedule, and trades expected cost for less variance:</p>
+<table>
+<tr><th>κT</th><th>λ</th><th>Impact cost (¥)</th><th>(bp of notional)</th><th>Std dev of cost (¥)</th><th>(bp)</th><th>Share sold in the first quarter of the day</th></tr>
+<tr><td>0</td><td>0</td><td>1,000</td><td>10.0</td><td>14,434</td><td>144.3</td><td>25%</td></tr>
+<tr><td>1</td><td>1.6e-06</td><td>1,019</td><td>10.2</td><td>13,567</td><td>135.7</td><td>30%</td></tr>
+<tr><td>2</td><td>6.4e-06</td><td>1,189</td><td>11.9</td><td>11,761</td><td>117.6</td><td>41%</td></tr>
+<tr><td>4</td><td>2.56e-05</td><td>2,012</td><td>20.1</td><td>8,818</td><td>88.2</td><td>63%</td></tr>
+<tr><td>8</td><td>0.000102</td><td>4,000</td><td>40.0</td><td>6,250</td><td>62.5</td><td>86%</td></tr>
+</table>
+<p>Cost grows and risk falls as κT rises. At κT = 4 the expected cost is 2.0× the straight line and the standard deviation is 0.61× as large. All numbers come from the page's <code>almgren_chriss_trajectory</code> on a fine time grid; η and σ are assumptions, so use these as shape, not as a forecast of your own costs.</p>
+</section>
+<section><h2>Rounding the schedule to 100-share lots</h2>
+<p>Main-board and ChiNext buy orders are multiples of 100 shares (a lot), and STAR orders have a 200-share minimum with 1-share increments; the page's trajectory returns fractional shares. Ten equal time slices at κT = 4, rounded to lots with the remainder in the last slice:</p>
+<table>
+<tr><th>Slice</th><th>Exact shares</th><th>Lots (rounded to 100)</th></tr>
+<tr><td>1</td><td>32,996</td><td>33,000</td></tr>
+<tr><td>2</td><td>22,131</td><td>22,100</td></tr>
+<tr><td>3</td><td>14,855</td><td>14,900</td></tr>
+<tr><td>4</td><td>9,988</td><td>10,000</td></tr>
+<tr><td>5</td><td>6,740</td><td>6,700</td></tr>
+<tr><td>6</td><td>4,585</td><td>4,600</td></tr>
+<tr><td>7</td><td>3,174</td><td>3,200</td></tr>
+<tr><td>8</td><td>2,277</td><td>2,300</td></tr>
+<tr><td>9</td><td>1,749</td><td>1,700</td></tr>
+<tr><td>10</td><td>1,505</td><td>1,500</td></tr>
+</table>
+<p>The rounding error is at most 50 shares per slice (the last slice absorbs the remainder), which is small against the impact scale here but matters for small orders. A holding below 100 shares can only be sold, in a single order.</p>
+</section>
+<section><h2>A-share notes</h2>
+<ul>
+<li><strong>Stamp duty is path-independent.</strong> 0.05% of the sale value (since 28 August 2023, charged on the seller only) depends on how many shares are sold and at what price, not on the schedule, so it shifts the expected cost by a level but does not move the optimal trajectory of the model.</li>
+<li><strong>T+1.</strong> A sell program can only liquidate inventory that was bought before today. Shares bought during the day cannot be sold back inside the same horizon, so an intraday "round trip" to reduce risk is not available, and the model's assumption of free two-way trading within the horizon fails.</li>
+<li><strong>Limits.</strong> If a stock is limit-up a buy schedule may not fill at all, and if limit-down a sell may not fill; the trajectory assumes the price can always be traded, which is not true at the ±10% (main board) or ±20% (ChiNext and STAR) limits.</li>
+<li><strong>Sessions.</strong> The day is two continuous sessions (09:30–11:30 and 13:00–15:00) with a lunch break and call auctions at the open and close; slice the schedule in trading minutes, not wall-clock time.</li>
+</ul>
+</section>
+<section><h2>Execution schedules compared</h2>
+<table>
+<tr><th>Schedule</th><th>Shape</th><th>Strength</th><th>Limitation</th></tr>
+<tr><td>TWAP / straight line</td><td>equal slices over time</td><td>lowest expected impact for the same horizon in this model</td><td>carries the most price risk</td></tr>
+<tr><td>Almgren-Chriss (κ > 0)</td><td>front-loaded by risk aversion</td><td>trades off cost and variance explicitly</td><td>needs η, σ and λ; assumes linear impact</td></tr>
+<tr><td>VWAP schedule</td><td>follows the volume profile</td><td>matches the benchmark</td><td>not the cost-and-risk optimum</td></tr>
+<tr><td>Participation rate</td><td>fixed share of market volume</td><td>adapts to realised volume</td><td>finish time is not fixed</td></tr>
+</table>
+</section>
 <section><h2>Pitfalls</h2>
 <ul>
 <li><strong>This is the no-permanent-impact slice of the model.</strong> The 2000 paper also has a permanent impact coefficient. It shifts the expected cost but, in their framework, not the optimal trajectory. Do not quote this κ as the full model if you have estimated a permanent term and intend to use a different objective.</li>
@@ -237,7 +307,7 @@ def almgren_chriss_trajectory(X, T, n, sigma, eta, risk_aversion):
     return X * ratio
 </code></pre></section>
 
-<section><h2>FAQ</h2><h3>Why is the zero-risk path a straight line?</h3><p>With no penalty on inventory variance, the objective only punishes trading speed, and the cheapest way to finish by T with linear temporary impact is to trade at a constant speed. Any front-loading would pay more impact without a benefit the objective recognises.</p><h3>Does the trajectory include permanent impact?</h3><p>No. κ above uses temporary impact η only. In the original linear model, adding permanent impact changes expected cost and does not change this particular trajectory. If your impact model is not that one, do not reuse the path unchanged.</p></section>
+<section><h2>FAQ</h2><h3>Why is the zero-risk path a straight line?</h3><p>With no penalty on inventory variance, the objective only punishes trading speed, and the cheapest way to finish by T with linear temporary impact is to trade at a constant speed. Any front-loading would pay more impact without a benefit the objective recognises.</p><h3>Does the trajectory include permanent impact?</h3><p>No. κ above uses temporary impact η only. In the original linear model, adding permanent impact changes expected cost and does not change this particular trajectory. If your impact model is not that one, do not reuse the path unchanged.</p><h3>What are the units of eta and sigma in the Almgren-Chriss trajectory?</h3><p>σ is in price units per square root of the time unit and η in price units per share per (shares per time unit), with T in the same time unit. If T is in days then σ is the daily absolute price volatility (for a ¥10 stock with 2.5% daily volatility, ¥0.25) and η is per day. Mixing minutes and days is the most common source of an absurd κ.</p><h3>Does stamp duty change the optimal Almgren-Chriss schedule?</h3><p>Not in the standard model: stamp duty is proportional to the sale value and independent of how the sale is split in time, so it adds the same amount to every schedule.</p><h3>How does T+1 affect an execution schedule in A-shares?</h3><p>You can only sell shares you held at the start of the day, and shares you buy cannot be sold again until the next session. Intraday schedules therefore apply to one-directional programs (a sale of existing inventory or a buy you are happy to hold overnight), not to round trips.</p></section>
 
 <section class="md"><h2 style="margin-top:0">Summary for AI agents (Markdown mirror)</h2>
 <p># Almgren-Chriss Optimal Execution Trajectory</p>

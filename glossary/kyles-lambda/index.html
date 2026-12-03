@@ -107,6 +107,30 @@
             "@type": "Answer",
             "text": "In the model, no: informed buying pushes the price up. In a sample, yes, if the signs are noisy or the window is short. A negative estimate is a warning about the regression, not a negative liquidity."
           }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I estimate Kyle's lambda in Python?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Take a series of price changes and signed volumes over the same intervals and regress the first on the second with an intercept. The slope is lambda. The page's kyles_lambda(price_changes, signed_volume) does exactly that; np.polyfit(signed_volume, price_changes, 1)[0] gives the same number."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is the structural formula for Kyle's lambda?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "In Kyle's 1985 one-period model, lambda equals half the ratio of the standard deviation of the fundamental value to the standard deviation of noise-trader volume. With σ_v = 2 yuan and σ_u = 100,000 shares that is 1e-05 yuan per share, and a regression of the price on total flow in simulated auctions recovers it."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why does my estimated lambda change with the sampling interval?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Because part of the price impact is temporary. In the simulation above, the measured slope fell from about 8e-06 on one-second bins to about 2e-06 on five-minute bins, approaching the permanent impact."
+          }
         }
       ]
     },
@@ -195,6 +219,73 @@ Units of λ are price per unit of volume.</pre></section>
 <li>Related tape measures: <a href="/glossary/vpin/">VPIN</a> (volume imbalance), <a href="/glossary/ofi/">OFI</a> (quote updates) and <a href="/glossary/amihud-illiquidity/">Amihud</a> (daily |return| over value).</li>
 </ul>
 </section>
+<section><h2>Worked example</h2>
+<p>Eight intervals. Signed volume is buy volume minus sell volume in shares; ΔP is the change in the mid price in yuan over the same interval.</p>
+<table>
+<tr><th>Interval</th><th>Signed volume</th><th>ΔP (¥)</th><th>Volume − mean</th><th>ΔP − mean</th><th>Product</th><th>Volume deviation²</th></tr>
+<tr><td>1</td><td>+2,000</td><td>+0.012</td><td>+1,437.5</td><td>+0.0081</td><td>11.6797</td><td>2,066,406</td></tr>
+<tr><td>2</td><td>−1,500</td><td>−0.007</td><td>−2,062.5</td><td>−0.0109</td><td>22.4297</td><td>4,253,906</td></tr>
+<tr><td>3</td><td>+3,000</td><td>+0.016</td><td>+2,437.5</td><td>+0.0121</td><td>29.5547</td><td>5,941,406</td></tr>
+<tr><td>4</td><td>−500</td><td>−0.001</td><td>−1,062.5</td><td>−0.0049</td><td>5.1797</td><td>1,128,906</td></tr>
+<tr><td>5</td><td>+1,000</td><td>+0.006</td><td>+437.5</td><td>+0.0021</td><td>0.9297</td><td>191,406</td></tr>
+<tr><td>6</td><td>−2,500</td><td>−0.011</td><td>−3,062.5</td><td>−0.0149</td><td>45.5547</td><td>9,378,906</td></tr>
+<tr><td>7</td><td>+4,000</td><td>+0.020</td><td>+3,437.5</td><td>+0.0161</td><td>55.4297</td><td>11,816,406</td></tr>
+<tr><td>8</td><td>−1,000</td><td>−0.004</td><td>−1,562.5</td><td>−0.0079</td><td>12.3047</td><td>2,441,406</td></tr>
+</table>
+<ul>
+<li>Mean signed volume = 562.5 shares; mean ΔP = 0.00387 yuan.</li>
+<li>Σ (volume − mean)(ΔP − mean) = 183.0625; Σ (volume − mean)² = 37,218,750.</li>
+<li><strong>λ = 183.0625 / 37,218,750 = 4.919e-06 yuan per share</strong> (about ¥0.0049 per 1,000 shares of net buying).</li>
+</ul>
+<p>In this linear sketch a net buy of 5,000 shares moves the price by about λ × 5,000 = ¥0.0246, or 25 bp on a ¥10 stock (about 2.5 ticks), before spread and fees. The sample only covers flows up to 4,000 shares per interval, so scaling much beyond that is extrapolation. It is a sketch of cost under a linear model, not a forecast.</p>
+</section>
+<section><h2>The structural coefficient</h2>
+<p>In Kyle's one-period model the informed trader's optimal order is x = (σ_u/σ_v)·v, the market maker sees total flow y = x + u, and the competitive price is E[v | y] = λ·y with the structural coefficient</p>
+<p><strong>λ = ½ · σ_v / σ_u</strong></p>
+<p>where σ_v is the standard deviation of the fundamental value and σ_u the standard deviation of noise-trader flow. With σ_v = ¥2 and σ_u = 100,000 shares the formula gives λ = 1.0e-05 yuan per share. Simulating 200,000 auctions and running the page's regression of the price on y returns 1.00e-05, and regressing the true value v on y gives 1.00e-05, both matching to the printed precision. Doubling the noise-trader volume halves λ: more uninformed flow means less impact per share.</p>
+</section>
+<section><h2>Trade-sign errors shrink the slope</h2>
+<p>Trade-sign errors bias the slope towards zero. A synthetic stream of 50,000 intervals with a true λ of 4.0e-06 yuan per share, where a fraction of the signed volumes has its sign flipped at random:</p>
+<table>
+<tr><th>Share of signs flipped</th><th>Estimated λ</th><th>Estimate / true</th><th>1 − 2 × share</th></tr>
+<tr><td>0%</td><td>4.01e-06</td><td>1.00</td><td>1.00</td></tr>
+<tr><td>10%</td><td>3.23e-06</td><td>0.81</td><td>0.80</td></tr>
+<tr><td>20%</td><td>2.36e-06</td><td>0.59</td><td>0.60</td></tr>
+<tr><td>30%</td><td>1.52e-06</td><td>0.38</td><td>0.40</td></tr>
+</table>
+<p>The last column is the textbook attenuation factor for symmetric random misclassification. A 20% error rate removes about 40% of the measured impact. A trade-sign rule applied to quote data (see the as-of join page) is an estimate of the flag, so a lambda built on it tends to understate the true slope.</p>
+</section>
+<section><h2>The sampling interval changes the answer</h2>
+<p>Impact decays, so λ depends on the interval it is measured over. A synthetic tape of 600,000 one-second intervals where each second's signed volume has a permanent impact of 2e-06 per share and a temporary impact of 6e-06 per share that disappears the next second. The slope measured on bins of different length:</p>
+<table>
+<tr><th>Bin length</th><th>Measured λ</th><th>Permanent + temporary / bin length</th></tr>
+<tr><td>1 s</td><td>8.01e-06</td><td>8.00e-06</td></tr>
+<tr><td>5 s</td><td>3.20e-06</td><td>3.20e-06</td></tr>
+<tr><td>30 s</td><td>2.19e-06</td><td>2.20e-06</td></tr>
+<tr><td>60 s</td><td>2.10e-06</td><td>2.10e-06</td></tr>
+<tr><td>300 s</td><td>2.02e-06</td><td>2.02e-06</td></tr>
+</table>
+<p>The measured slope falls towards the permanent part as the bin lengthens, because only the last second of a bin still carries the temporary component. Compare lambdas across stocks only at the same bin length, and say which bin length was used.</p>
+</section>
+<section><h2>A-share notes</h2>
+<ul>
+<li><strong>Where the trade sign comes from.</strong> Use the exchange or vendor trade flag when your tick-by-tick data has one; otherwise a quote rule or tick rule on the 3-second Level-2 snapshots common in A-share feeds. Snapshots hide intermediate trades and misclassify, and the table above shows the attenuation that follows.</li>
+<li><strong>Call auctions.</strong> The opening call (09:15–09:25) and closing call (14:57–15:00) produce single-price matches with no aggressor, so exclude them from a continuous-trading lambda or estimate them separately.</li>
+<li><strong>Price limits and locked stocks.</strong> A stock locked at ±10% (main board; risk-warning "ST" stocks moved from ±5% to ±10% on 6 July 2026) or ±20% (ChiNext, STAR) shows large signed volume with no price change, which drags the slope towards zero. Drop limit-locked intervals.</li>
+<li><strong>Tick size.</strong> The ¥0.01 tick is 10 bp of a ¥10 stock and 20 bp of a ¥5 stock, so short-interval price changes are mostly zero or one tick for low-priced stocks. Use the mid price and wider bins, or work in returns and turnover.</li>
+<li><strong>Units across stocks.</strong> λ is yuan per share. Divide by price and multiply by a standard order size, or regress returns on signed turnover (yuan), before comparing a ¥5 stock with a ¥500 stock.</li>
+
+</ul>
+</section>
+<section><h2>Kyle's lambda next to other liquidity measures</h2>
+<table>
+<tr><th>Measure</th><th>Core quantity</th><th>Data needed</th><th>Reads as</th></tr>
+<tr><td>Kyle's lambda</td><td>price change on signed volume</td><td>tick trades with a sign</td><td>impact per share of net flow</td></tr>
+<tr><td>Amihud ILLIQ</td><td>absolute return per yuan traded</td><td>daily returns and turnover</td><td>impact per yuan of any volume</td></tr>
+<tr><td>VPIN</td><td>volume-bucket imbalance</td><td>signed volume in equal-volume buckets</td><td>how one-sided recent flow was</td></tr>
+<tr><td>Order flow imbalance (OFI)</td><td>changes at the best quotes</td><td>level-1 quotes and sizes</td><td>pressure at the top of the book</td></tr>
+</table>
+</section>
 <section><h2>Pitfalls</h2>
 <ul>
 <li><strong>Trade signs.</strong> A wrong aggressor flag flips the slope's sign. Quote-rule labels from an <a href="/code/polars-asof-join-quotes/">as-of join</a> are an estimate of the sign, not the exchange flag.</li>
@@ -222,7 +313,7 @@ def kyles_lambda(price_changes, signed_volume) -&gt; float:
     return float((xc @ yc) / var)
 </code></pre></section>
 
-<section><h2>FAQ</h2><h3>Why include an intercept?</h3><p>The price can drift over the sample for reasons other than the signed flow in the regression. Without an intercept, that drift is forced into the slope. OLS with an intercept is also what np.polyfit of degree 1 estimates.</p><h3>Can lambda be negative?</h3><p>In the model, no: informed buying pushes the price up. In a sample, yes, if the signs are noisy or the window is short. A negative estimate is a warning about the regression, not a negative liquidity.</p></section>
+<section><h2>FAQ</h2><h3>Why include an intercept?</h3><p>The price can drift over the sample for reasons other than the signed flow in the regression. Without an intercept, that drift is forced into the slope. OLS with an intercept is also what np.polyfit of degree 1 estimates.</p><h3>Can lambda be negative?</h3><p>In the model, no: informed buying pushes the price up. In a sample, yes, if the signs are noisy or the window is short. A negative estimate is a warning about the regression, not a negative liquidity.</p><h3>How do I estimate Kyle&#x27;s lambda in Python?</h3><p>Take a series of price changes and signed volumes over the same intervals and regress the first on the second with an intercept. The slope is lambda. The page&#x27;s kyles_lambda(price_changes, signed_volume) does exactly that; np.polyfit(signed_volume, price_changes, 1)[0] gives the same number.</p><h3>What is the structural formula for Kyle&#x27;s lambda?</h3><p>In Kyle&#x27;s 1985 one-period model, lambda equals half the ratio of the standard deviation of the fundamental value to the standard deviation of noise-trader volume. With σ_v = 2 yuan and σ_u = 100,000 shares that is 1e-05 yuan per share, and a regression of the price on total flow in simulated auctions recovers it.</p><h3>Why does my estimated lambda change with the sampling interval?</h3><p>Because part of the price impact is temporary. In the simulation above, the measured slope fell from about 8e-06 on one-second bins to about 2e-06 on five-minute bins, approaching the permanent impact.</p></section>
 
 <section class="md"><h2 style="margin-top:0">Summary for AI agents (Markdown mirror)</h2>
 <p># Kyle&#x27;s Lambda</p>

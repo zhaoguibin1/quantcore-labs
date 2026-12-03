@@ -9,8 +9,7 @@ import pandas as pd
 def pair_zscore(y: pd.Series, x: pd.Series, window: int = 60) -> pd.DataFrame:
     """Rolling slope of y on x, the residual spread, and its rolling z-score.
 
-    Sample covariance and variance (ddof=1), so the ratio matches OLS with an
-    intercept-free slope. Illustrative only; not a trading signal.
+    Sample covariance and variance (ddof=1), so the ratio equals the OLS slope of y on x in the window with an intercept. The spread y − beta·x still contains the intercept; the rolling z-score removes its level. Illustrative only; not a trading signal.
     """
     if window < 2:
         raise ValueError("window must be at least 2")
