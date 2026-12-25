@@ -1,5 +1,5 @@
 {
- "as_of": "2026-12-23",
+ "as_of": "2026-12-24",
  "source": "U.S. Department of the Treasury, Daily Treasury Par Yield Curve Rates",
  "source_url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve",
  "basis": "par_bey = published CMT par yield (% , semiannual bond-equivalent); continuous = 2*ln(1+y/2); effective_annual = (1+y/2)^2-1. Par yields are used as zero-rate approximations.",
@@ -14,16 +14,16 @@
   {
    "label": "1.5 Month",
    "years": 0.125,
-   "par_bey": 4.42,
-   "continuous": 4.371867,
-   "effective_annual": 4.468841
+   "par_bey": 4.44,
+   "continuous": 4.391433,
+   "effective_annual": 4.489284
   },
   {
    "label": "2 Mo",
    "years": 0.166667,
-   "par_bey": 4.46,
-   "continuous": 4.410998,
-   "effective_annual": 4.509729
+   "par_bey": 4.48,
+   "continuous": 4.430561,
+   "effective_annual": 4.530176
   },
   {
    "label": "3 Mo",
@@ -49,30 +49,30 @@
   {
    "label": "1 Yr",
    "years": 1.0,
-   "par_bey": 4.75,
-   "continuous": 4.694471,
-   "effective_annual": 4.806406
+   "par_bey": 4.77,
+   "continuous": 4.714006,
+   "effective_annual": 4.826882
   },
   {
    "label": "2 Yr",
    "years": 2.0,
-   "par_bey": 4.86,
-   "continuous": 4.80189,
-   "effective_annual": 4.919049
+   "par_bey": 4.85,
+   "continuous": 4.792127,
+   "effective_annual": 4.908806
   },
   {
    "label": "3 Yr",
    "years": 3.0,
-   "par_bey": 4.86,
-   "continuous": 4.80189,
-   "effective_annual": 4.919049
+   "par_bey": 4.85,
+   "continuous": 4.792127,
+   "effective_annual": 4.908806
   },
   {
    "label": "5 Yr",
    "years": 5.0,
-   "par_bey": 4.87,
-   "continuous": 4.811653,
-   "effective_annual": 4.929292
+   "par_bey": 4.86,
+   "continuous": 4.80189,
+   "effective_annual": 4.919049
   },
   {
    "label": "7 Yr",
@@ -84,23 +84,23 @@
   {
    "label": "10 Yr",
    "years": 10.0,
-   "par_bey": 5.03,
-   "continuous": 4.967789,
-   "effective_annual": 5.093252
+   "par_bey": 5.04,
+   "continuous": 4.977543,
+   "effective_annual": 5.103504
   },
   {
    "label": "20 Yr",
    "years": 20.0,
-   "par_bey": 5.45,
-   "continuous": 5.377066,
-   "effective_annual": 5.524256
+   "par_bey": 5.46,
+   "continuous": 5.3868,
+   "effective_annual": 5.534529
   },
   {
    "label": "30 Yr",
    "years": 30.0,
-   "par_bey": 5.42,
-   "continuous": 5.347859,
-   "effective_annual": 5.493441
+   "par_bey": 5.43,
+   "continuous": 5.357595,
+   "effective_annual": 5.503712
   }
  ]
 }
