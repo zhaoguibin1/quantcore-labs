@@ -1,5 +1,5 @@
 {
- "as_of": "2026-12-30",
+ "as_of": "2026-12-31",
  "source": "U.S. Department of the Treasury, Daily Treasury Par Yield Curve Rates",
  "source_url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve",
  "basis": "par_bey = published CMT par yield (% , semiannual bond-equivalent); continuous = 2*ln(1+y/2); effective_annual = (1+y/2)^2-1. Par yields are used as zero-rate approximations.",
@@ -7,23 +7,23 @@
   {
    "label": "1 Mo",
    "years": 0.083333,
-   "par_bey": 4.33,
-   "continuous": 4.283793,
-   "effective_annual": 4.376872
+   "par_bey": 4.37,
+   "continuous": 4.322942,
+   "effective_annual": 4.417742
   },
   {
    "label": "1.5 Month",
    "years": 0.125,
-   "par_bey": 4.43,
-   "continuous": 4.38165,
-   "effective_annual": 4.479062
+   "par_bey": 4.42,
+   "continuous": 4.371867,
+   "effective_annual": 4.468841
   },
   {
    "label": "2 Mo",
    "years": 0.166667,
-   "par_bey": 4.44,
-   "continuous": 4.391433,
-   "effective_annual": 4.489284
+   "par_bey": 4.41,
+   "continuous": 4.362083,
+   "effective_annual": 4.45862
   },
   {
    "label": "3 Mo",
@@ -35,72 +35,72 @@
   {
    "label": "4 Mo",
    "years": 0.333333,
-   "par_bey": 4.55,
-   "continuous": 4.499016,
-   "effective_annual": 4.601756
+   "par_bey": 4.56,
+   "continuous": 4.508793,
+   "effective_annual": 4.611984
   },
   {
    "label": "6 Mo",
    "years": 0.5,
-   "par_bey": 4.62,
-   "continuous": 4.567447,
-   "effective_annual": 4.673361
+   "par_bey": 4.66,
+   "continuous": 4.60654,
+   "effective_annual": 4.714289
   },
   {
    "label": "1 Yr",
    "years": 1.0,
-   "par_bey": 4.74,
-   "continuous": 4.684703,
-   "effective_annual": 4.796169
+   "par_bey": 4.82,
+   "continuous": 4.762836,
+   "effective_annual": 4.878081
   },
   {
    "label": "2 Yr",
    "years": 2.0,
-   "par_bey": 4.83,
-   "continuous": 4.7726,
-   "effective_annual": 4.888322
+   "par_bey": 4.98,
+   "continuous": 4.919009,
+   "effective_annual": 5.042001
   },
   {
    "label": "3 Yr",
    "years": 3.0,
-   "par_bey": 4.84,
-   "continuous": 4.782364,
-   "effective_annual": 4.898564
+   "par_bey": 5.0,
+   "continuous": 4.938523,
+   "effective_annual": 5.0625
   },
   {
    "label": "5 Yr",
    "years": 5.0,
-   "par_bey": 4.87,
-   "continuous": 4.811653,
-   "effective_annual": 4.929292
+   "par_bey": 5.04,
+   "continuous": 4.977543,
+   "effective_annual": 5.103504
   },
   {
    "label": "7 Yr",
    "years": 7.0,
-   "par_bey": 4.95,
-   "continuous": 4.889736,
-   "effective_annual": 5.011256
+   "par_bey": 5.12,
+   "continuous": 5.055561,
+   "effective_annual": 5.185536
   },
   {
    "label": "10 Yr",
    "years": 10.0,
-   "par_bey": 5.06,
-   "continuous": 4.997051,
-   "effective_annual": 5.124009
+   "par_bey": 5.21,
+   "continuous": 5.143296,
+   "effective_annual": 5.27786
   },
   {
    "label": "20 Yr",
    "years": 20.0,
-   "par_bey": 5.5,
-   "continuous": 5.425733,
-   "effective_annual": 5.575625
+   "par_bey": 5.62,
+   "continuous": 5.542488,
+   "effective_annual": 5.698961
   },
   {
    "label": "30 Yr",
    "years": 30.0,
-   "par_bey": 5.47,
-   "continuous": 5.396534,
-   "effective_annual": 5.544802
+   "par_bey": 5.59,
+   "continuous": 5.513306,
+   "effective_annual": 5.66812
   }
  ]
 }
